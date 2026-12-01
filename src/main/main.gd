@@ -37,14 +37,14 @@ var zone_index := 0
 var unlocked_zones := 1
 var encounter_kind := "wild"
 var current_rival := ""
-var rival_requirements := {"Ángel": 2, "Ailen": 4, "Adrián": 6}
+var rival_requirements := {"Ángel": 2, "Alien": 4, "Adrián": 6}
 var zone_requirements := [0, 2, 4, 5, 6, 7, 8, 9, 10, 12]
 var zone_arena_images := ["arena1.png", "arena2.png", "arena3.jpg", "arena4.jpg", "arena5.jpg", "arena6.jpg"]
 
 var character_data := {
 	"Adrián": {"starter": "Llampi", "type": "Fuego", "bonus": "Una Poción extra", "color": Color("e85d4a")},
 	"Ángel": {"starter": "Florita", "type": "Planta", "bonus": "Más experiencia al descubrir zonas", "color": Color("f2c94c")},
-	"Ailen": {"starter": "Burbuja", "type": "Agua", "bonus": "Recupera vida al explorar", "color": Color("4aa3df")}
+	"Alien": {"starter": "Burbuja", "type": "Agua", "bonus": "Recupera vida al explorar", "color": Color("4aa3df")}
 }
 
 var zones := [
@@ -55,7 +55,7 @@ var zones := [
 var main_missions := [
 	"La elección del personaje", "La criatura inicial", "La Pokédex del Profesor DC", "La primera captura", "Preparación para salir",
 	"Primeras huellas", "Dos criaturas para el reto", "El objeto perdido", "Investigar la ruta", "El reto de Ángel",
-	"El sendero perdido", "La criatura herida", "Tres objetos del bosque", "Sombras entre árboles", "El reto de Ailen",
+	"El sendero perdido", "La criatura herida", "Tres objetos del bosque", "Sombras entre árboles", "El reto de Alien",
 	"El acertijo del claro", "La criatura rara", "El sendero secreto", "Proteger el claro", "El agua contaminada",
 	"Huellas junto al río", "Rescate en el arroyo", "El guardián del agua", "Reparar el puente", "Cajas de la tienda",
 	"El mapa de Adrián", "La entrada a las ruinas", "Fragmentos antiguos", "Mensajes escondidos", "El guardián gris",
@@ -124,6 +124,16 @@ func _button(text: String, pos: Vector2, size: Vector2, callback: Callable) -> B
 	ui_parent.add_child(button)
 	return button
 
+func _portrait(path: String, pos: Vector2, size: Vector2) -> void:
+	var portrait := TextureRect.new()
+	portrait.texture = load(path)
+	portrait.position = pos
+	portrait.size = size
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui_parent.add_child(portrait)
+
 func _show_selection() -> void:
 	phase = "selection"
 	_clear_ui()
@@ -132,12 +142,18 @@ func _show_selection() -> void:
 	bg.position = Vector2.ZERO
 	bg.size = VIEW_SIZE
 	ui_parent.add_child(bg)
-	_label("PROFESOR DC", Vector2(0, 8), Vector2(320, 18), 16).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label("Elige quién comienza la aventura", Vector2(0, 31), Vector2(320, 14), 8).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_button("ADRIÁN\nLlampi · Fuego", Vector2(18, 62), Vector2(88, 48), func(): _choose_character("Adrián"))
-	_button("ÁNGEL\nFlorita · Planta", Vector2(116, 62), Vector2(88, 48), func(): _choose_character("Ángel"))
-	_button("AILEN\nBurbuja · Agua", Vector2(214, 62), Vector2(88, 48), func(): _choose_character("Ailen"))
-	_label("Cada personaje tiene una ventaja y una misión personal.", Vector2(12, 126), Vector2(296, 14), 7).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("PROFESOR DC", Vector2(0, 5), Vector2(320, 18), 16).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("ELIGE A TU PROTAGONISTA", Vector2(0, 25), Vector2(320, 12), 8).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_portrait("res://assets/graphics/characters/adrian_portrait.png", Vector2(18, 39), Vector2(88, 58))
+	_portrait("res://assets/graphics/characters/angel_portrait.png", Vector2(116, 39), Vector2(88, 58))
+	_portrait("res://assets/graphics/characters/alien_portrait.png", Vector2(214, 39), Vector2(88, 58))
+	_button("ADRIÁN · LLAMPI", Vector2(18, 98), Vector2(88, 22), func(): _choose_character("Adrián"))
+	_button("ÁNGEL · FLORITA", Vector2(116, 98), Vector2(88, 22), func(): _choose_character("Ángel"))
+	_button("ALIEN · BURBUJA", Vector2(214, 98), Vector2(88, 22), func(): _choose_character("Alien"))
+	_label("Fuego · estrategia", Vector2(18, 122), Vector2(88, 10), 6).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("Planta · exploración", Vector2(116, 122), Vector2(88, 10), 6).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("Agua · apoyo", Vector2(214, 122), Vector2(88, 10), 6).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("Selecciona una historia y entra al mundo de Profesor DC.", Vector2(10, 140), Vector2(300, 12), 7).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label("Flechas / WASD: explorar   E: hablar   Enter: continuar", Vector2(8, 158), Vector2(304, 12), 7).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _choose_character(character: String) -> void:
@@ -200,7 +216,7 @@ func _build_world() -> void:
 	_add_npc("Profesor DC", Vector2(242, 82), Color("f1d38a"))
 	_add_npc("Centro", Vector2(58, 102), Color("e86b74"))
 	_add_npc("Ángel", Vector2(154, 80), character_data["Ángel"]["color"])
-	_add_npc("Ailen", Vector2(176, 124), character_data["Ailen"]["color"])
+	_add_npc("Alien", Vector2(176, 124), character_data["Alien"]["color"])
 	_add_npc("Adrián", Vector2(276, 96), character_data["Adrián"]["color"])
 	player = Sprite2D.new()
 	player.texture = load("res://assets/graphics/entities/player/Player Base.png")
@@ -302,10 +318,10 @@ func _battle_result(capture: bool) -> void:
 	if encounter_kind == "rival":
 		inventory["Monedas"] += 50 + zone_index * 20
 		var rival_name := current_rival
-		_complete_mission(9 if rival_name == "Ángel" else 14 if rival_name == "Ailen" else 35)
+		_complete_mission(9 if rival_name == "Ángel" else 14 if rival_name == "Alien" else 35)
 		if rival_name == "Ángel":
 			unlocked_zones = max(unlocked_zones, 2)
-		elif rival_name == "Ailen":
+		elif rival_name == "Alien":
 			unlocked_zones = max(unlocked_zones, 3)
 		else:
 			unlocked_zones = zones.size()
@@ -366,8 +382,8 @@ func _try_interaction() -> void:
 		inventory["Pociones"] = max(inventory["Pociones"], 3)
 	elif player_position.distance_to(Vector2(154, 80)) < 24.0 and captured_count >= rival_requirements["Ángel"]:
 		_start_rival_battle("Ángel")
-	elif player_position.distance_to(Vector2(176, 124)) < 24.0 and captured_count >= rival_requirements["Ailen"]:
-		_start_rival_battle("Ailen")
+	elif player_position.distance_to(Vector2(176, 124)) < 24.0 and captured_count >= rival_requirements["Alien"]:
+		_start_rival_battle("Alien")
 	elif player_position.distance_to(Vector2(276, 96)) < 24.0 and captured_count >= rival_requirements["Adrián"]:
 		_start_rival_battle("Adrián")
 	else:
