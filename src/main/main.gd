@@ -33,6 +33,7 @@ var selected_creature := ""
 var selected_profile: Dictionary = {}
 var creature_records: Array[Dictionary] = []
 var enemy_records: Array[Dictionary] = []
+var combat_fx: Node2D
 var zone_index := 0
 var unlocked_zones := 1
 var encounter_kind := "wild"
@@ -294,6 +295,7 @@ func _start_encounter() -> void:
 	selected_profile = creature_records[(pokedex_seen + captured_count + encounter_counter) % creature_records.size()]
 	selected_creature = selected_profile["name"]
 	pokedex_seen += 1
+	_spawn_combat_fx(selected_profile["type"], character_data[selected_character]["type"])
 	_clear_ui()
 	var bg := ColorRect.new()
 	bg.color = Color("18233a")
@@ -350,11 +352,20 @@ func _return_to_world(text: String) -> void:
 	message_label = _label(text, Vector2(8, 148), Vector2(304, 24), 7)
 	_update_world_hud()
 
+func _spawn_combat_fx(attacker_type: String, defender_type: String) -> void:
+	if combat_fx and is_instance_valid(combat_fx):
+		combat_fx.queue_free()
+	combat_fx = Node2D.new()
+	combat_fx.set_script(load("res://src/combat/combat_fx.gd"))
+	world_parent.add_child(combat_fx)
+	combat_fx.configure(attacker_type, defender_type)
+
 func _start_rival_battle(rival_name: String) -> void:
 	phase = "battle"
 	encounter_kind = "rival"
 	current_rival = rival_name
 	var enemy: Dictionary = enemy_records[zone_index % enemy_records.size()]
+	_spawn_combat_fx(enemy["type"], character_data[selected_character]["type"])
 	_clear_ui()
 	var bg := ColorRect.new()
 	bg.color = Color("291c32")
