@@ -29,6 +29,13 @@ var zone_label: Label
 var encounter_cooldown := 0.0
 var encounter_counter := 0
 var selected_creature := ""
+var zone_index := 0
+var unlocked_zones := 1
+var encounter_kind := "wild"
+var current_rival := ""
+var rival_requirements := {"Ángel": 2, "Ailen": 4, "Adrián": 6}
+var zone_requirements := [0, 2, 4, 5, 6, 7, 8, 9, 10, 12]
+var zone_arena_images := ["arena1.png", "arena2.png", "arena3.jpg", "arena4.jpg", "arena5.jpg", "arena6.jpg"]
 
 var character_data := {
 	"Adrián": {"starter": "Llampi", "type": "Fuego", "bonus": "Una Poción extra", "color": Color("e85d4a")},
@@ -84,6 +91,8 @@ func _process(delta: float) -> void:
 			if encounter_counter >= 3:
 				encounter_counter = 0
 				_start_encounter()
+		if player_position.x >= WORLD_RECT.end.x - 8.0:
+			_try_next_zone()
 	_update_world_hud()
 
 func _clear_ui() -> void:
@@ -232,6 +241,25 @@ func _update_world_hud() -> void:
 	if zone_label:
 		zone_label.text = current_zone
 
+func _try_next_zone() -> void:
+	if zone_index >= zones.size() - 1:
+		message_label.text = "Has llegado a la Cima del Cielo. Completa las misiones finales."
+		return
+	var needed: int = zone_requirements[zone_index + 1]
+	if captured_count < needed:
+		message_label.text = "El camino está bloqueado. Necesitas %d criaturas capturadas." % needed
+		player_position.x = WORLD_RECT.end.x - 18.0
+		return
+	zone_index += 1
+	current_zone = zones[zone_index]
+	player_position = Vector2(22, 98)
+	player.position = player_position
+	if unlocked_zones < zone_index + 1:
+		unlocked_zones = zone_index + 1
+	_complete_mission(min(4 + zone_index, main_missions.size() - 1))
+	message_label.text = "Llegaste a %s. Busca hierba, objetos y personajes." % current_zone
+	_build_world()
+
 func _complete_mission(index: int) -> void:
 	if index < 0 or index >= main_missions.size() or completed_missions.has(main_missions[index]):
 		return
@@ -240,6 +268,7 @@ func _complete_mission(index: int) -> void:
 
 func _start_encounter() -> void:
 	phase = "battle"
+	encounter_kind = "wild"
 	selected_creature = creature_catalog[(pokedex_seen + captured_count + encounter_counter) % creature_catalog.size()]
 	pokedex_seen += 1
 	_clear_ui()
@@ -247,13 +276,34 @@ func _start_encounter() -> void:
 	bg.color = Color("18233a")
 	bg.size = VIEW_SIZE
 	ui_parent.add_child(bg)
+	var arena := TextureRect.new()
+	var arena_path: String = "res://assets/graphics/arenas/" + zone_arena_images[zone_index % zone_arena_images.size()]
+	arena.texture = load(arena_path)
+	arena.position = Vector2(0, 20)
+	arena.size = Vector2(320, 120)
+	arena.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	arena.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	arena.modulate = Color(1, 1, 1, 0.48)
+	ui_parent.add_child(arena)
 	_label("¡ENCUENTRO SALVAJE!", Vector2(0, 12), Vector2(320, 18), 13).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label("Una criatura apareció en la hierba alta:\n\n%s\n\nLa arena se abrirá aquí. Esta primera versión\nconecta el encuentro con el modo historia." % selected_creature, Vector2(34, 42), Vector2(252, 58), 9).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("Una criatura apareció en la hierba alta:\n\n%s\n\nEl resultado volverá a cambiar tu progreso\nen el mundo y actualizará la misión." % selected_creature, Vector2(34, 42), Vector2(252, 58), 9).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_button("Atacar", Vector2(28, 122), Vector2(78, 23), func(): _battle_result(false))
 	_button("Pokébola", Vector2(121, 122), Vector2(78, 23), func(): _battle_result(true))
 	_button("Huir", Vector2(214, 122), Vector2(78, 23), func(): _return_to_world("Escapaste. La criatura puede volver a aparecer."))
 
 func _battle_result(capture: bool) -> void:
+	if encounter_kind == "rival":
+		inventory["Monedas"] += 50 + zone_index * 20
+		var rival_name := current_rival
+		_complete_mission(9 if rival_name == "Ángel" else 14 if rival_name == "Ailen" else 35)
+		if rival_name == "Ángel":
+			unlocked_zones = max(unlocked_zones, 2)
+		elif rival_name == "Ailen":
+			unlocked_zones = max(unlocked_zones, 3)
+		else:
+			unlocked_zones = zones.size()
+		_return_to_world("Venciste a %s. Una nueva ruta quedó disponible." % rival_name)
+		return
 	if capture and inventory["Pokébolas"] > 0:
 		inventory["Pokébolas"] -= 1
 		captured_count += 1
@@ -277,9 +327,45 @@ func _return_to_world(text: String) -> void:
 	message_label = _label(text, Vector2(8, 148), Vector2(304, 24), 7)
 	_update_world_hud()
 
+func _start_rival_battle(rival_name: String) -> void:
+	phase = "battle"
+	encounter_kind = "rival"
+	current_rival = rival_name
+	_clear_ui()
+	var bg := ColorRect.new()
+	bg.color = Color("291c32")
+	bg.size = VIEW_SIZE
+	ui_parent.add_child(bg)
+	var arena := TextureRect.new()
+	arena.texture = load("res://assets/graphics/arenas/" + zone_arena_images[zone_index % zone_arena_images.size()])
+	arena.position = Vector2(0, 20)
+	arena.size = Vector2(320, 120)
+	arena.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	arena.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	arena.modulate = Color(1, 0.8, 0.9, 0.5)
+	ui_parent.add_child(arena)
+	_label("¡RETO DE %s!" % rival_name.to_upper(), Vector2(0, 12), Vector2(320, 18), 13).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("Tiene %d criaturas preparadas.\nDerrota al rival para desbloquear el siguiente tramo." % rival_requirements[rival_name], Vector2(34, 48), Vector2(252, 48), 9).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_button("Luchar", Vector2(64, 122), Vector2(84, 23), func(): _battle_result(false))
+	_button("Volver", Vector2(172, 122), Vector2(84, 23), func(): _return_to_world("Decidiste prepararte antes del reto."))
+
+func _try_interaction() -> void:
+	if player_position.distance_to(Vector2(242, 82)) < 28.0:
+		message_label.text = "Profesor DC: Completa las misiones y lleva suficientes criaturas para avanzar."
+		_complete_mission(2)
+	elif player_position.distance_to(Vector2(58, 102)) < 28.0:
+		message_label.text = "Centro de Criaturas: tu equipo está descansado."
+		inventory["Pociones"] = max(inventory["Pociones"], 3)
+	elif player_position.distance_to(Vector2(154, 80)) < 24.0 and captured_count >= rival_requirements["Ángel"]:
+		_start_rival_battle("Ángel")
+	elif player_position.distance_to(Vector2(176, 124)) < 24.0 and captured_count >= rival_requirements["Ailen"]:
+		_start_rival_battle("Ailen")
+	elif player_position.distance_to(Vector2(276, 96)) < 24.0 and captured_count >= rival_requirements["Adrián"]:
+		_start_rival_battle("Adrián")
+	else:
+		message_label.text = "Aún no puedes iniciar ese reto. Revisa la misión y captura más criaturas."
+	_update_world_hud()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if phase == "world" and event.is_action_pressed("ui_accept"):
-		message_label.text = "E: habla con los personajes. Hierba alta: encuentra criaturas."
-		if captured_count >= 2:
-			_complete_mission(6)
-		_update_world_hud()
+		_try_interaction()
