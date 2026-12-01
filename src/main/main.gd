@@ -11,6 +11,7 @@ const VIEW_SIZE := Vector2(320, 180)
 const WORLD_RECT := Rect2(8, 24, 304, 148)
 const PLAYER_SPEED := 72.0
 const TOTAL_MAIN_MISSIONS := 40
+const CREATURE_DB = preload("res://src/combat/creature_catalog.gd")
 
 var selected_character := ""
 var starter := ""
@@ -29,6 +30,9 @@ var zone_label: Label
 var encounter_cooldown := 0.0
 var encounter_counter := 0
 var selected_creature := ""
+var selected_profile: Dictionary = {}
+var creature_records: Array[Dictionary] = []
+var enemy_records: Array[Dictionary] = []
 var zone_index := 0
 var unlocked_zones := 1
 var encounter_kind := "wild"
@@ -73,6 +77,8 @@ var creature_catalog := [
 ]
 
 func _ready() -> void:
+	creature_records = CREATURE_DB.all()
+	enemy_records = CREATURE_DB.enemies()
 	_show_selection()
 
 func _process(delta: float) -> void:
@@ -269,7 +275,8 @@ func _complete_mission(index: int) -> void:
 func _start_encounter() -> void:
 	phase = "battle"
 	encounter_kind = "wild"
-	selected_creature = creature_catalog[(pokedex_seen + captured_count + encounter_counter) % creature_catalog.size()]
+	selected_profile = creature_records[(pokedex_seen + captured_count + encounter_counter) % creature_records.size()]
+	selected_creature = selected_profile["name"]
 	pokedex_seen += 1
 	_clear_ui()
 	var bg := ColorRect.new()
@@ -286,7 +293,7 @@ func _start_encounter() -> void:
 	arena.modulate = Color(1, 1, 1, 0.48)
 	ui_parent.add_child(arena)
 	_label("¡ENCUENTRO SALVAJE!", Vector2(0, 12), Vector2(320, 18), 13).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label("Una criatura apareció en la hierba alta:\n\n%s\n\nEl resultado volverá a cambiar tu progreso\nen el mundo y actualizará la misión." % selected_creature, Vector2(34, 42), Vector2(252, 58), 9).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("Una criatura apareció en la hierba alta:\n\n%s · %s\nAtaques: %s / %s\n\nEl resultado volverá a cambiar tu progreso." % [selected_creature, selected_profile["type"], selected_profile["attacks"][0]["name"], selected_profile["attacks"][1]["name"]], Vector2(28, 42), Vector2(264, 58), 8).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_button("Atacar", Vector2(28, 122), Vector2(78, 23), func(): _battle_result(false))
 	_button("Pokébola", Vector2(121, 122), Vector2(78, 23), func(): _battle_result(true))
 	_button("Huir", Vector2(214, 122), Vector2(78, 23), func(): _return_to_world("Escapaste. La criatura puede volver a aparecer."))
@@ -331,6 +338,7 @@ func _start_rival_battle(rival_name: String) -> void:
 	phase = "battle"
 	encounter_kind = "rival"
 	current_rival = rival_name
+	var enemy: Dictionary = enemy_records[zone_index % enemy_records.size()]
 	_clear_ui()
 	var bg := ColorRect.new()
 	bg.color = Color("291c32")
@@ -345,7 +353,7 @@ func _start_rival_battle(rival_name: String) -> void:
 	arena.modulate = Color(1, 0.8, 0.9, 0.5)
 	ui_parent.add_child(arena)
 	_label("¡RETO DE %s!" % rival_name.to_upper(), Vector2(0, 12), Vector2(320, 18), 13).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label("Tiene %d criaturas preparadas.\nDerrota al rival para desbloquear el siguiente tramo." % rival_requirements[rival_name], Vector2(34, 48), Vector2(252, 48), 9).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("Tiene %d criaturas preparadas.\nEnemigo: %s (%s)\nAtaque: %s · trayectoria curva" % [rival_requirements[rival_name], enemy["name"], enemy["type"], enemy["attacks"][0]["name"]], Vector2(24, 48), Vector2(272, 48), 8).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_button("Luchar", Vector2(64, 122), Vector2(84, 23), func(): _battle_result(false))
 	_button("Volver", Vector2(172, 122), Vector2(84, 23), func(): _return_to_world("Decidiste prepararte antes del reto."))
 
