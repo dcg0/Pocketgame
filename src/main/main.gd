@@ -1,129 +1,219 @@
 extends Node
 class_name Main
 
-## Primera vertical del modo historia de Profesor DC.
-## La arena se abre desde los encuentros del mundo y devuelve al jugador a la exploración.
+## Aventura de Profesor DC: historia, exploración, equipo y combates de acción en tiempo real.
 
 @onready var world_parent: Node2D = $WorldParent
 @onready var ui_parent: CanvasLayer = $UiParent
 
 const VIEW_SIZE := Vector2(320, 180)
-const WORLD_RECT := Rect2(8, 24, 304, 148)
+const WORLD_RECT := Rect2(8, 24, 304, 144)
 const PLAYER_SPEED := 72.0
+const SAVE_PATH := "user://profesor_dc_save.cfg"
 const TOTAL_MAIN_MISSIONS := 40
 const CREATURE_DB = preload("res://src/combat/creature_catalog.gd")
-
-var selected_character := ""
-var starter := ""
-var current_zone := "Pueblo Raíz"
-var mission_index := 0
-var completed_missions: Array[String] = []
-var captured_count := 0
-var pokedex_seen := 0
-var inventory := {"Pociones": 3, "Pokébolas": 5, "Monedas": 0}
-var phase := "selection"
-var player: Sprite2D
-var player_position := Vector2(150, 100)
-var message_label: Label
-var mission_label: Label
-var zone_label: Label
-var encounter_cooldown := 0.0
-var encounter_counter := 0
-var selected_creature := ""
-var selected_profile: Dictionary = {}
-var creature_records: Array[Dictionary] = []
-var enemy_records: Array[Dictionary] = []
-var combat_fx: Node2D
-var zone_index := 0
-var unlocked_zones := 1
-var encounter_kind := "wild"
-var current_rival := ""
-var rival_requirements := {"Ángel": 2, "Alien": 4, "Adrián": 6}
-var zone_requirements := [0, 2, 4, 5, 6, 7, 8, 9, 10, 12]
-var zone_arena_images := ["arena1.png", "arena2.png", "arena3.jpg", "arena4.jpg", "arena5.jpg", "arena6.jpg"]
-
-var character_data := {
-	"Adrián": {"starter": "Llampi", "type": "Fuego", "bonus": "Una Poción extra", "color": Color("e85d4a")},
-	"Ángel": {"starter": "Florita", "type": "Planta", "bonus": "Más experiencia al descubrir zonas", "color": Color("f2c94c")},
-	"Alien": {"starter": "Burbuja", "type": "Agua", "bonus": "Recupera vida al explorar", "color": Color("4aa3df")}
-}
-
-var zones := [
+const ZONES := [
 	"Pueblo Raíz", "Ruta 1", "Bosque Verde", "Claro del Bosque", "Arroyo Claro",
 	"Puente Viejo", "Ruinas Grises", "Ladera Roca", "Cueva Roca", "Cima del Cielo"
 ]
-
-var main_missions := [
+const MISSIONS := [
 	"La elección del personaje", "La criatura inicial", "La Pokédex del Profesor DC", "La primera captura", "Preparación para salir",
 	"Primeras huellas", "Dos criaturas para el reto", "El objeto perdido", "Investigar la ruta", "El reto de Ángel",
-	"El sendero perdido", "La criatura herida", "Tres objetos del bosque", "Sombras entre árboles", "El reto de Alien",
+	"El sendero perdido", "La criatura herida", "Tres objetos del bosque", "Sombras entre árboles", "El reto de Ailen",
 	"El acertijo del claro", "La criatura rara", "El sendero secreto", "Proteger el claro", "El agua contaminada",
 	"Huellas junto al río", "Rescate en el arroyo", "El guardián del agua", "Reparar el puente", "Cajas de la tienda",
 	"El mapa de Adrián", "La entrada a las ruinas", "Fragmentos antiguos", "Mensajes escondidos", "El guardián gris",
 	"Subir la ladera", "La mochila perdida", "Criaturas de roca", "Explorar la cueva", "El mapa completo",
 	"El reto de Adrián", "Las piedras legendarias", "El Equipo Sombra", "La batalla final", "Campeón de Profesor DC"
 ]
+const ZONE_REQUIREMENTS := [0, 1, 2, 3, 3, 4, 5, 5, 6, 6]
+const ZONE_COLORS := [
+	Color("#75ad65"), Color("#8dbd68"), Color("#527f49"), Color("#6e9e64"), Color("#65a4a1"),
+	Color("#7a9d76"), Color("#777c86"), Color("#9c8466"), Color("#625c60"), Color("#779cbd")
+]
+const PATH_COLORS := [
+	Color("#cfb078"), Color("#d4bb82"), Color("#b69b65"), Color("#d0b685"), Color("#91b3a8"),
+	Color("#c4b08a"), Color("#9a9aa0"), Color("#b09470"), Color("#888084"), Color("#c1d3dd")
+]
+const ARENAS := ["arena1.png", "arena2.png", "arena3.jpg", "arena4.jpg", "arena5.jpg", "arena6.jpg"]
+const CHARACTER_DATA := {
+	"Adrián": {"starter": "Llampi", "type": "Fuego", "portrait": "adrian_portrait.png", "map": "res://assets/graphics/characters/adrian_map.png", "bonus": "Una Poción extra", "color": Color("#e85d4a")},
+	"Ángel": {"starter": "Florita", "type": "Planta", "portrait": "angel_portrait.png", "map": "res://assets/graphics/characters/angel_map.png", "bonus": "Un equipo resistente", "color": Color("#f2c94c")},
+	"Ailen": {"starter": "Burbuja", "type": "Agua", "portrait": "alien_portrait.png", "map": "res://assets/graphics/characters/ailen_map.png", "bonus": "Una Pokébola extra", "color": Color("#4aa3df")}
+}
+const ZONE_EVENTS := {
+	"enter": [-1, 5, 10, 15, 19, 24, 26, 30, 34, 36],
+	"capture": [3, 6, 11, 17, 20, -1, -1, 32, -1, -1],
+	"pickup": [-1, 7, 12, 16, 21, 25, 27, 31, -1, 37],
+	"talk": [2, 8, 13, 18, 22, -1, 28, 33, -1, 38]
+}
 
-# Catálogo preparado para recibir todos los sprites de la hoja adjunta.
-# Los identificadores estables permiten asignar luego nombre, ataques y sprite individual.
-var creature_catalog := [
-	"Florita", "Llampi", "Burbuja", "Criatura 04", "Criatura 05", "Criatura 06", "Criatura 07", "Criatura 08", "Criatura 09", "Criatura 10",
-	"Criatura 11", "Criatura 12", "Criatura 13", "Criatura 14", "Criatura 15", "Criatura 16", "Criatura 17", "Criatura 18", "Criatura 19", "Criatura 20",
-	"Criatura 21", "Criatura 22", "Criatura 23", "Criatura 24", "Criatura 25", "Criatura 26", "Criatura 27", "Criatura 28", "Criatura 29", "Criatura 30",
-	"Criatura 31", "Criatura 32", "Criatura 33", "Criatura 34", "Criatura 35", "Criatura 36", "Criatura 37", "Criatura 38", "Criatura 39", "Criatura 40",
-	"Criatura 41", "Criatura 42", "Criatura 43", "Criatura 44", "Criatura 45", "Criatura 46", "Criatura 47", "Criatura 48", "Criatura 49", "Criatura 50",
-	"Criatura 51", "Criatura 52", "Criatura 53", "Criatura 54", "Criatura 55", "Criatura 56", "Criatura 57", "Criatura 58", "Criatura 59", "Criatura 60",
-	"Criatura 61", "Criatura 62", "Criatura 63", "Criatura 64", "Criatura 65", "Criatura 66", "Criatura 67", "Criatura 68", "Criatura 69", "Criatura 70",
-	"Criatura 71", "Criatura 72", "Criatura 73", "Criatura 74", "Criatura 75", "Criatura 76", "Criatura 77", "Criatura 78", "Criatura 79", "Criatura 80"
+var selected_character := ""
+var starter := ""
+var current_zone := ZONES[0]
+var zone_index := 0
+var unlocked_zones := 1
+var mission_index := 0
+var battle_instance: Node2D
+var player_position := Vector2(150, 108)
+var phase := "title"
+var player: Sprite2D
+var message_label: Label
+var mission_label: Label
+var zone_label: Label
+var party_label: Label
+var encounter_cooldown := 0.0
+var encounter_counter := 0
+var encounter_kind := "wild"
+var current_rival := ""
+var enemy_profile: Dictionary = {}
+var enemy_hp := 1
+var enemy_max_hp := 1
+var enemy_level := 3
+var active_index := 0
+var team: Array[Dictionary] = []
+var inventory := {"Pociones": 3, "Pokébolas": 5, "Monedas": 0}
+var seen_creatures: Array[String] = []
+var caught_creatures: Array[String] = []
+var completed_mission_ids: Array[int] = []
+var beaten_rivals: Array[String] = []
+var collected_zone_items: Array[int] = []
+var creature_records: Array[Dictionary] = []
+var enemy_records: Array[Dictionary] = []
+var story_page := 0
+var dex_page := 0
+var status_text := ""
+var current_map_grass: Array[Rect2] = []
+var world_npcs: Array[Dictionary] = []
+var rng := RandomNumberGenerator.new()
+var world_touch_directions := {"left": false, "right": false, "up": false, "down": false}
+
+var story_lines := [
+	"La campana de la escuela acaba de sonar. %s corre hasta el Laboratorio DC: su tío, el Profesor, le espera." ,
+	"—Llegas tarde —dice el Profesor—. Los iniciales ya tienen hogar. Solo queda Llampi, inquieto y todavía sin domar." ,
+	"Al abrir la vitrina, Llampi lanza una llamarada. Un instante después salta a tus brazos. La aventura empieza con una amistad." ,
+	"Ángel y Ailen se adelantan entre risas. Los tres tienen mucho que aprender antes de poder recorrer las rutas." ,
+	"El Profesor te entrega una Pokédex y algunas provisiones. Las criaturas que encuentres quedarán registradas." ,
+	"—Cuida de tus amigos —te recuerda—. Y no te separes de ellos. Algo extraño se mueve más allá del bosque." ,
+	"Con tu nueva compañera a tu lado, sales del laboratorio. El mundo de Profesor DC te espera."
 ]
 
 func _ready() -> void:
+	rng.randomize()
 	creature_records = CREATURE_DB.all()
 	enemy_records = CREATURE_DB.enemies()
-	_show_selection()
+	_show_title()
 
 func _process(delta: float) -> void:
 	if phase != "world":
 		return
 	encounter_cooldown = maxf(0.0, encounter_cooldown - delta)
-	var direction := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var keyboard := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var touch := Vector2(float(world_touch_directions["right"]) - float(world_touch_directions["left"]), float(world_touch_directions["down"]) - float(world_touch_directions["up"]))
+	var direction := (keyboard + touch).limit_length(1.0)
 	if direction.length() > 0.0:
 		player_position += direction.normalized() * PLAYER_SPEED * delta
-		player_position.x = clampf(player_position.x, WORLD_RECT.position.x + 8.0, WORLD_RECT.end.x - 8.0)
-		player_position.y = clampf(player_position.y, WORLD_RECT.position.y + 8.0, WORLD_RECT.end.y - 8.0)
-		player.position = player_position
+		player_position.x = clampf(player_position.x, WORLD_RECT.position.x + 7.0, WORLD_RECT.end.x - 7.0)
+		player_position.y = clampf(player_position.y, WORLD_RECT.position.y + 8.0, WORLD_RECT.end.y - 10.0)
+		if is_instance_valid(player):
+			player.position = player_position + Vector2(0, -8)
+			player.flip_h = direction.x < -0.05
 		if _in_grass() and encounter_cooldown <= 0.0:
 			encounter_counter += 1
-			encounter_cooldown = 2.4
-			if encounter_counter >= 3:
+			encounter_cooldown = 1.15
+			if encounter_counter >= 5:
 				encounter_counter = 0
-				_start_encounter()
-		if player_position.x >= WORLD_RECT.end.x - 8.0:
+				_start_wild_encounter()
+				return
+		if player_position.x >= WORLD_RECT.end.x - 8.0 and direction.x > 0.0:
 			_try_next_zone()
 	_update_world_hud()
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_E:
+				if phase == "world":
+					_interact()
+					get_viewport().set_input_as_handled()
+			KEY_I:
+				if phase == "world":
+					_show_inventory()
+					get_viewport().set_input_as_handled()
+			KEY_P:
+				if phase == "world":
+					_show_pokedex()
+					get_viewport().set_input_as_handled()
+			KEY_TAB:
+				if phase == "world":
+					_show_party()
+					get_viewport().set_input_as_handled()
+			KEY_ESCAPE:
+				if phase == "world":
+					_show_pause()
+					get_viewport().set_input_as_handled()
+	if phase == "world" and event.is_action_pressed("ui_accept"):
+		_interact()
+		get_viewport().set_input_as_handled()
+
 func _clear_ui() -> void:
 	for child in ui_parent.get_children():
+		ui_parent.remove_child(child)
 		child.queue_free()
 
-func _label(text: String, pos: Vector2, size: Vector2, font_size := 8) -> Label:
+func _clear_world() -> void:
+	for child in world_parent.get_children():
+		world_parent.remove_child(child)
+		child.queue_free()
+
+func _label(text: String, pos: Vector2, size: Vector2, font_size := 8, color := Color("#f6f2df")) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.position = pos
 	label.size = size
 	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_shadow_color", Color("#15202b"))
+	label.add_theme_constant_override("shadow_offset_x", 1)
+	label.add_theme_constant_override("shadow_offset_y", 1)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ui_parent.add_child(label)
 	return label
 
-func _button(text: String, pos: Vector2, size: Vector2, callback: Callable) -> Button:
+func _button(text: String, pos: Vector2, size: Vector2, callback: Callable, font_size := 8) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.position = pos
 	button.size = size
-	button.add_theme_font_size_override("font_size", 8)
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", font_size)
+	button.add_theme_color_override("font_color", Color("#fff8e8"))
+	button.add_theme_color_override("font_hover_color", Color("#fff2b0"))
+	button.add_theme_color_override("font_pressed_color", Color("#ffffff"))
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color("#314154")
+	normal.border_color = Color("#d6a94e")
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(3)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color("#455b70")
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color("#1f2c3d")
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_stylebox_override("focus", normal)
 	button.pressed.connect(callback)
 	ui_parent.add_child(button)
 	return button
+
+func _panel(pos: Vector2, size: Vector2, color := Color("#172637"), alpha := 0.96) -> ColorRect:
+	var panel := ColorRect.new()
+	panel.position = pos
+	panel.size = size
+	panel.color = Color(color, alpha)
+	ui_parent.add_child(panel)
+	return panel
 
 func _portrait(path: String, pos: Vector2, size: Vector2) -> void:
 	var portrait := TextureRect.new()
@@ -135,272 +225,885 @@ func _portrait(path: String, pos: Vector2, size: Vector2) -> void:
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui_parent.add_child(portrait)
 
+func _show_title() -> void:
+	phase = "title"
+	_clear_ui()
+	var background := ColorRect.new()
+	background.color = Color("#142338")
+	background.size = VIEW_SIZE
+	ui_parent.add_child(background)
+	var art := TextureRect.new()
+	art.texture = load("res://assets/graphics/branding/poketgameportada.jpg")
+	art.position = Vector2(166, 18)
+	art.size = Vector2(138, 147)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ui_parent.add_child(art)
+	_label("PROFESOR DC", Vector2(18, 16), Vector2(144, 26), 17, Color("#f2bd51"))
+	_label("UNA AVENTURA DE CRIATURAS", Vector2(20, 44), Vector2(142, 18), 8)
+	_label("Explora. Captura. Cuida a tu equipo.", Vector2(20, 65), Vector2(140, 23), 7, Color("#d8e4e8"))
+	if FileAccess.file_exists(SAVE_PATH):
+		_button("CONTINUAR", Vector2(22, 102), Vector2(128, 22), _continue_game, 9)
+		_button("NUEVA AVENTURA", Vector2(22, 129), Vector2(128, 22), _show_selection, 8)
+	else:
+		_button("COMENZAR", Vector2(22, 112), Vector2(128, 25), _show_selection, 10)
+	_label("Flechas / WASD   ·   E interactuar", Vector2(12, 159), Vector2(296, 12), 7, Color("#d3dbdf"))
+
 func _show_selection() -> void:
 	phase = "selection"
 	_clear_ui()
 	var bg := ColorRect.new()
-	bg.color = Color("101827")
-	bg.position = Vector2.ZERO
+	bg.color = Color("#172638")
 	bg.size = VIEW_SIZE
 	ui_parent.add_child(bg)
-	_label("PROFESOR DC", Vector2(0, 5), Vector2(320, 18), 16).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label("ELIGE A TU PROTAGONISTA", Vector2(0, 25), Vector2(320, 12), 8).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_portrait("res://assets/graphics/characters/adrian_portrait.png", Vector2(18, 39), Vector2(88, 58))
-	_portrait("res://assets/graphics/characters/angel_portrait.png", Vector2(116, 39), Vector2(88, 58))
-	_portrait("res://assets/graphics/characters/alien_portrait.png", Vector2(214, 39), Vector2(88, 58))
-	_button("ADRIÁN · LLAMPI", Vector2(18, 98), Vector2(88, 22), func(): _choose_character("Adrián"))
-	_button("ÁNGEL · FLORITA", Vector2(116, 98), Vector2(88, 22), func(): _choose_character("Ángel"))
-	_button("ALIEN · BURBUJA", Vector2(214, 98), Vector2(88, 22), func(): _choose_character("Alien"))
-	_label("Fuego · estrategia", Vector2(18, 122), Vector2(88, 10), 6).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label("Planta · exploración", Vector2(116, 122), Vector2(88, 10), 6).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label("Agua · apoyo", Vector2(214, 122), Vector2(88, 10), 6).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label("Selecciona una historia y entra al mundo de Profesor DC.", Vector2(10, 140), Vector2(300, 12), 7).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label("Flechas / WASD: explorar   E: hablar   Enter: continuar", Vector2(8, 158), Vector2(304, 12), 7).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("ELIGE A TU PROTAGONISTA", Vector2(0, 7), Vector2(320, 19), 13, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var names := ["Adrián", "Ángel", "Ailen"]
+	var x_positions := [18.0, 116.0, 214.0]
+	for i in range(names.size()):
+		var name: String = names[i]
+		var x: float = x_positions[i]
+		_portrait("res://assets/graphics/characters/" + CHARACTER_DATA[name]["portrait"], Vector2(x, 31), Vector2(88, 63))
+		_button(name.to_upper() + " · " + CHARACTER_DATA[name]["starter"], Vector2(x, 98), Vector2(88, 21), Callable(self, "_choose_character").bind(name), 7)
+		_label("Tipo %s\n%s" % [CHARACTER_DATA[name]["type"], CHARACTER_DATA[name]["bonus"]], Vector2(x, 122), Vector2(88, 25), 6, Color("#d4e0e3")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("Cada protagonista comienza con su criatura y un pequeño beneficio.", Vector2(8, 155), Vector2(304, 14), 7).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_button("Volver", Vector2(7, 7), Vector2(48, 16), _show_title, 7)
 
 func _choose_character(character: String) -> void:
 	selected_character = character
-	starter = character_data[character]["starter"]
-	if character == "Adrián":
-		inventory["Pociones"] = 4
-	_show_intro()
+	starter = str(CHARACTER_DATA[character]["starter"])
+	story_page = 0
+	if character == "Ailen":
+		story_lines[0] = "La campana de la escuela acaba de sonar. Ailen corre al Laboratorio DC para conocer a su nueva compañera."
+		story_lines[1] = "El Profesor le muestra a Burbuja, una criatura de Agua que esperaba a alguien paciente y valiente."
+	elif character == "Ángel":
+		story_lines[0] = "La campana de la escuela acaba de sonar. Ángel corre al Laboratorio DC para conocer a su nuevo compañero."
+		story_lines[1] = "El Profesor le presenta a Florita, una criatura de Planta curiosa y llena de energía."
+	else:
+		story_lines[0] = "La campana de la escuela acaba de sonar. Adrián corre al Laboratorio DC para ver a su tío, el Profesor DC."
+		story_lines[1] = "—Llegas tarde —dice su tío—. Solo queda Llampi, de Fuego; todavía es un poco salvaje."
+	_save_game()
+	_show_story()
 
-func _show_intro() -> void:
-	phase = "intro"
+func _show_story() -> void:
+	phase = "story"
 	_clear_ui()
 	var bg := ColorRect.new()
-	bg.color = Color("172235")
+	bg.color = Color("#101b2b")
 	bg.size = VIEW_SIZE
 	ui_parent.add_child(bg)
-	_label("PUEBLO RAÍZ", Vector2(0, 12), Vector2(320, 18), 14).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label("Profesor DC", Vector2(22, 44), Vector2(276, 16), 10)
-	_label("Bienvenido, %s. Tu compañera será %s, de tipo %s.\n\n%s\n\nLa Pokédex está vacía. Explora la hierba,\nencuentra criaturas y vuelve para cumplir misiones." % [selected_character, starter, character_data[selected_character]["type"], character_data[selected_character]["bonus"]], Vector2(22, 62), Vector2(276, 64), 8)
-	_button("Entrar al mundo", Vector2(105, 140), Vector2(110, 22), _start_world)
+	var story_image := TextureRect.new()
+	story_image.texture = load("res://assets/graphics/story/%d.jpg" % (story_page + 1))
+	story_image.position = Vector2(14, 8)
+	story_image.size = Vector2(292, 105)
+	story_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	story_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	ui_parent.add_child(story_image)
+	var shade := ColorRect.new()
+	shade.position = Vector2(14, 88)
+	shade.size = Vector2(292, 25)
+	shade.color = Color("#101b2b", 0.82)
+	ui_parent.add_child(shade)
+	_label("PRÓLOGO  %d / 7" % (story_page + 1), Vector2(20, 91), Vector2(280, 12), 7, Color("#f2bd51"))
+	_label(story_lines[story_page], Vector2(14, 116), Vector2(292, 34), 8)
+	_button("Saltar", Vector2(8, 8), Vector2(48, 17), _begin_adventure, 7)
+	if story_page > 0:
+		_button("Atrás", Vector2(52, 154), Vector2(68, 19), _previous_story_page, 7)
+	_button("Continuar" if story_page < 6 else "Entrar al mundo", Vector2(200, 154), Vector2(112, 19), _next_story_page, 7)
 
-func _start_world() -> void:
-	phase = "world"
-	_clear_ui()
-	_build_world()
+func _previous_story_page() -> void:
+	story_page = maxi(0, story_page - 1)
+	_show_story()
+
+func _next_story_page() -> void:
+	if story_page < 6:
+		story_page += 1
+		_show_story()
+	else:
+		_begin_adventure()
+
+func _begin_adventure() -> void:
+	zone_index = 0
+	current_zone = ZONES[0]
+	unlocked_zones = 1
+	player_position = Vector2(150, 108)
+	active_index = 0
+	team.clear()
+	seen_creatures.clear()
+	caught_creatures.clear()
+	completed_mission_ids.clear()
+	beaten_rivals.clear()
+	collected_zone_items.clear()
+	inventory = {"Pociones": 3, "Pokébolas": 5, "Monedas": 0}
+	if selected_character == "Adrián":
+		inventory["Pociones"] = 4
+	elif selected_character == "Ailen":
+		inventory["Pokébolas"] = 6
+	var start_type: String = CHARACTER_DATA[selected_character]["type"]
+	var start_attacks := _starter_attacks(start_type)
+	team.append(_make_creature(starter, start_type, start_attacks[0], start_attacks[1], 5))
+	seen_creatures.append(starter)
+	caught_creatures.append(starter)
 	_complete_mission(0)
 	_complete_mission(1)
-	message_label = _label("Habla con el Profesor DC y visita el Centro de Criaturas.", Vector2(8, 148), Vector2(304, 24), 7)
-	mission_label = _label("", Vector2(8, 2), Vector2(224, 19), 8)
-	zone_label = _label("", Vector2(224, 2), Vector2(88, 19), 8)
+	_save_game()
+	_show_world("El Profesor te entrega la Pokédex. Habla con él para recibir tu primera misión.")
+
+func _continue_game() -> void:
+	if not _load_game():
+		_show_selection()
+		return
+	_show_world("Partida cargada. ¡Tu equipo está listo para seguir!")
+
+func _starter_attacks(element: String) -> Array[String]:
+	match element:
+		"Fuego":
+			return ["Chispa de Llampi", "Colmillo ardiente"]
+		"Planta":
+			return ["Látigo de Florita", "Semilla viva"]
+		_:
+			return ["Burbuja veloz", "Ola compañera"]
+
+func _make_creature(name: String, element: String, attack_one: String, attack_two: String, level: int) -> Dictionary:
+	var max_hp := 22 + level * 3
+	return {
+		"name": name, "type": element, "level": level, "hp": max_hp, "max_hp": max_hp,
+		"xp": 0, "attacks": [
+			{"name": attack_one, "type": element, "power": 7},
+			{"name": attack_two, "type": element, "power": 11}
+		]
+	}
+
+func _save_game() -> void:
+	if selected_character.is_empty() or team.is_empty():
+		return
+	var cfg := ConfigFile.new()
+	cfg.set_value("game", "selected_character", selected_character)
+	cfg.set_value("game", "starter", starter)
+	cfg.set_value("game", "zone_index", zone_index)
+	cfg.set_value("game", "unlocked_zones", unlocked_zones)
+	cfg.set_value("game", "player_position", player_position)
+	cfg.set_value("game", "active_index", active_index)
+	cfg.set_value("game", "team", team)
+	cfg.set_value("game", "inventory", inventory)
+	cfg.set_value("game", "seen_creatures", seen_creatures)
+	cfg.set_value("game", "caught_creatures", caught_creatures)
+	cfg.set_value("game", "completed_mission_ids", completed_mission_ids)
+	cfg.set_value("game", "beaten_rivals", beaten_rivals)
+	cfg.set_value("game", "collected_zone_items", collected_zone_items)
+	cfg.save(SAVE_PATH)
+
+func _load_game() -> bool:
+	var cfg := ConfigFile.new()
+	if cfg.load(SAVE_PATH) != OK:
+		return false
+	selected_character = str(cfg.get_value("game", "selected_character", ""))
+	if not CHARACTER_DATA.has(selected_character):
+		return false
+	starter = str(cfg.get_value("game", "starter", CHARACTER_DATA[selected_character]["starter"]))
+	zone_index = clampi(int(cfg.get_value("game", "zone_index", 0)), 0, ZONES.size() - 1)
+	current_zone = ZONES[zone_index]
+	unlocked_zones = clampi(int(cfg.get_value("game", "unlocked_zones", 1)), 1, ZONES.size())
+	player_position = cfg.get_value("game", "player_position", Vector2(150, 108))
+	active_index = int(cfg.get_value("game", "active_index", 0))
+	team.clear()
+	var saved_team: Variant = cfg.get_value("game", "team", [])
+	if saved_team is Array:
+		for creature in saved_team:
+			if creature is Dictionary:
+				team.append(creature.duplicate(true))
+	if team.is_empty():
+		return false
+	active_index = clampi(active_index, 0, team.size() - 1)
+	inventory = cfg.get_value("game", "inventory", {"Pociones": 3, "Pokébolas": 5, "Monedas": 0})
+	seen_creatures = _to_string_array(cfg.get_value("game", "seen_creatures", [starter]))
+	caught_creatures = _to_string_array(cfg.get_value("game", "caught_creatures", [starter]))
+	completed_mission_ids = _to_int_array(cfg.get_value("game", "completed_mission_ids", []))
+	beaten_rivals = _to_string_array(cfg.get_value("game", "beaten_rivals", []))
+	collected_zone_items = _to_int_array(cfg.get_value("game", "collected_zone_items", []))
+	return true
+
+func _to_string_array(value: Variant) -> Array[String]:
+	var result: Array[String] = []
+	if value is Array:
+		for item in value:
+			result.append(str(item))
+	return result
+
+func _to_int_array(value: Variant) -> Array[int]:
+	var result: Array[int] = []
+	if value is Array:
+		for item in value:
+			result.append(int(item))
+	return result
+
+func _show_world(message := "") -> void:
+	phase = "world"
+	status_text = message
+	for direction in world_touch_directions:
+		world_touch_directions[direction] = false
+	_clear_ui()
+	_build_world()
+	mission_label = _label("", Vector2(8, 2), Vector2(222, 18), 7, Color("#fff4d3"))
+	zone_label = _label("", Vector2(226, 2), Vector2(86, 18), 7, Color("#ffe19a"))
 	zone_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var hud := _label("Equipo %d/6   $%d   P %d   B %d" % [team.size(), inventory["Monedas"], inventory["Pociones"], inventory["Pokébolas"]], Vector2(8, 18), Vector2(220, 11), 6, Color("#f4e9c9"))
+	hud.name = "InventoryHUD"
+	party_label = hud
+	message_label = _label(status_text, Vector2(70, 148), Vector2(171, 28), 7)
+	_world_touch_controls()
+	_button("E Interactuar", Vector2(246, 128), Vector2(67, 18), _interact, 6)
+	_button("I Mochila", Vector2(246, 148), Vector2(67, 17), _show_inventory, 6)
+	_button("P Pokédex", Vector2(246, 166), Vector2(67, 13), _show_pokedex, 6)
 	_update_world_hud()
+	_save_game()
 
 func _build_world() -> void:
-	for child in world_parent.get_children():
-		child.queue_free()
+	_clear_world()
+	current_zone = ZONES[zone_index]
+	current_map_grass.clear()
+	world_npcs.clear()
 	var background := ColorRect.new()
-	background.color = Color("6da85b")
-	background.position = Vector2.ZERO
+	background.color = ZONE_COLORS[zone_index]
 	background.size = VIEW_SIZE
 	world_parent.add_child(background)
-	var road := ColorRect.new()
-	road.color = Color("c8a66a")
-	road.position = Vector2(8, 88)
-	road.size = Vector2(304, 24)
-	world_parent.add_child(road)
-	var house := ColorRect.new()
-	house.color = Color("b94e4e")
-	house.position = Vector2(216, 40)
-	house.size = Vector2(52, 36)
-	world_parent.add_child(house)
-	var roof := ColorRect.new()
-	roof.color = Color("7d293d")
-	roof.position = Vector2(208, 32)
-	roof.size = Vector2(68, 10)
-	world_parent.add_child(roof)
-	_add_grass(Vector2(35, 42), Vector2(54, 32))
-	_add_grass(Vector2(96, 126), Vector2(64, 24))
-	_add_grass(Vector2(272, 118), Vector2(28, 28))
-	_add_npc("Profesor DC", Vector2(242, 82), Color("f1d38a"))
-	_add_npc("Centro", Vector2(58, 102), Color("e86b74"))
-	_add_npc("Ángel", Vector2(154, 80), character_data["Ángel"]["color"])
-	_add_npc("Alien", Vector2(176, 124), character_data["Alien"]["color"])
-	_add_npc("Adrián", Vector2(276, 96), character_data["Adrián"]["color"])
+	var path := ColorRect.new()
+	path.color = PATH_COLORS[zone_index]
+	path.position = Vector2(0, 88)
+	path.size = Vector2(320, 24)
+	world_parent.add_child(path)
+	var north_path := ColorRect.new()
+	north_path.color = Color(PATH_COLORS[zone_index], 0.62)
+	north_path.position = Vector2(150, 28)
+	north_path.size = Vector2(18, 70)
+	world_parent.add_child(north_path)
+	_add_grass(Vector2(24, 39), Vector2(62, 30))
+	_add_grass(Vector2(83, 126), Vector2(67, 25))
+	_add_grass(Vector2(231, 122), Vector2(65, 27))
+	_add_scenery()
+	_add_npc("Centro", "Centro", Vector2(48, 101), Color("#e86b74"))
+	_add_npc("Tienda", "Tienda", Vector2(275, 101), Color("#e0b353"))
+	if zone_index == 0:
+		_add_npc("Profesor", "Profesor DC", Vector2(240, 67), Color("#f1d38a"))
+	else:
+		_add_npc("Guia", _zone_guide_name(), Vector2(242, 68), Color("#e4d29a"))
+	if zone_index == 1:
+		_add_npc("Angel", "Ángel", Vector2(151, 77), CHARACTER_DATA["Ángel"]["color"])
+	elif zone_index == 2:
+		_add_npc("Ailen", "Ailen", Vector2(155, 77), CHARACTER_DATA["Ailen"]["color"])
+	elif zone_index == 4:
+		_add_npc("GuardianAgua", "Guardián", Vector2(153, 77), Color("#76d2ce"))
+	elif zone_index == 6:
+		_add_npc("GuardianGris", "Guardián", Vector2(153, 77), Color("#baabbc"))
+	elif zone_index == 8:
+		_add_npc("Adrian", "Adrián", Vector2(153, 77), CHARACTER_DATA["Adrián"]["color"])
+	elif zone_index == 9:
+		_add_npc("SombraFinal", "Equipo Sombra", Vector2(153, 77), Color("#6c4d7a"))
+	if zone_index < ZONES.size() - 1:
+		_label_world("SALIDA →", Vector2(274, 79), 7, Color("#fff4d3"))
+	var pickup_pos := _pickup_position()
+	if not collected_zone_items.has(zone_index):
+		var item := ColorRect.new()
+		item.name = "ObjetoMision"
+		item.color = Color("#f6d15e")
+		item.position = pickup_pos - Vector2(4, 4)
+		item.size = Vector2(8, 8)
+		world_parent.add_child(item)
+		_label_world("✦", pickup_pos + Vector2(-4, -11), 7, Color("#fff0a1"))
 	player = Sprite2D.new()
-	player.texture = load("res://assets/graphics/entities/player/Player Base.png")
-	player.hframes = 8
-	player.vframes = 4
-	player.frame = 0
-	player.position = player_position
-	player.scale = Vector2(1.2, 1.2)
+	player.texture = load(str(CHARACTER_DATA[selected_character]["map"]))
+	player.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	player.centered = true
+	var art_size: Vector2 = player.texture.get_size()
+	player.scale = Vector2.ONE * (38.0 / maxf(1.0, art_size.y))
+	player.position = player_position + Vector2(0, -8)
+	player.z_index = 10
 	world_parent.add_child(player)
+	_label_world(selected_character, player_position + Vector2(-15, -29), 6, Color("#fff7df"))
+
+func _label_world(text: String, pos: Vector2, font_size: int, color: Color) -> void:
+	var label := Label.new()
+	label.text = text
+	label.position = pos
+	label.size = Vector2(72, 11)
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_shadow_color", Color("#17202b"))
+	label.add_theme_constant_override("shadow_offset_x", 1)
+	label.add_theme_constant_override("shadow_offset_y", 1)
+	world_parent.add_child(label)
+
+func _add_scenery() -> void:
+	var tree_color := Color("#34734c") if zone_index < 3 else Color("#477058")
+	if zone_index >= 6:
+		tree_color = Color("#5f5c68")
+	var tree_positions := [Vector2(12, 28), Vector2(54, 73), Vector2(103, 31), Vector2(198, 38), Vector2(301, 38), Vector2(303, 132)]
+	for i in range(tree_positions.size()):
+		var tree := ColorRect.new()
+		tree.color = tree_color.lightened(0.06 if i % 2 == 0 else 0.0)
+		tree.position = tree_positions[i]
+		tree.size = Vector2(12, 18)
+		tree.z_index = 2
+		world_parent.add_child(tree)
+	if zone_index == 0:
+		var house := ColorRect.new()
+		house.color = Color("#d16e58")
+		house.position = Vector2(220, 38)
+		house.size = Vector2(47, 31)
+		house.z_index = 1
+		world_parent.add_child(house)
+		var roof := ColorRect.new()
+		roof.color = Color("#793e49")
+		roof.position = Vector2(214, 31)
+		roof.size = Vector2(59, 9)
+		world_parent.add_child(roof)
+	elif zone_index == 4:
+		var water := ColorRect.new()
+		water.color = Color("#448eaa")
+		water.position = Vector2(115, 44)
+		water.size = Vector2(90, 15)
+		world_parent.add_child(water)
+	elif zone_index == 9:
+		var peak := ColorRect.new()
+		peak.color = Color("#d3e2e5")
+		peak.position = Vector2(132, 33)
+		peak.size = Vector2(53, 24)
+		world_parent.add_child(peak)
 
 func _add_grass(pos: Vector2, size: Vector2) -> void:
 	var grass := ColorRect.new()
-	grass.name = "HierbaAlta"
-	grass.color = Color("3f854d")
+	grass.color = Color("#387b4b") if zone_index < 6 else Color("#557461")
 	grass.position = pos
 	grass.size = size
+	grass.z_index = 3
 	world_parent.add_child(grass)
+	for i in range(4):
+		var blade := ColorRect.new()
+		blade.color = Color("#82b965", 0.62)
+		blade.position = pos + Vector2(6 + i * (size.x - 12) / 4.0, 7 + (i % 2) * 9)
+		blade.size = Vector2(2, 7)
+		blade.z_index = 4
+		world_parent.add_child(blade)
+	current_map_grass.append(Rect2(pos, size))
 
-func _add_npc(name: String, pos: Vector2, color: Color) -> void:
+func _add_npc(id: String, title: String, pos: Vector2, color: Color) -> void:
 	var npc := ColorRect.new()
-	npc.name = name
+	npc.name = "NPC_" + id
 	npc.color = color
 	npc.position = pos
-	npc.size = Vector2(10, 14)
+	npc.size = Vector2(10, 13)
+	npc.z_index = 8
 	world_parent.add_child(npc)
-	var tag := Label.new()
-	tag.text = name
-	tag.position = pos + Vector2(-10, -12)
-	tag.size = Vector2(42, 10)
-	tag.add_theme_font_size_override("font_size", 6)
-	ui_parent.add_child(tag)
+	_label_world(title, pos + Vector2(-11, -12), 6, Color("#fff4d7"))
+	world_npcs.append({"id": id, "title": title, "position": pos})
+
+func _zone_guide_name() -> String:
+	var names := ["", "Guía de Ruta", "Guardabosques", "Cuidadora", "Pescador", "Mensajero", "Arqueóloga", "Montañista", "Explorador", "Vigía"]
+	return names[zone_index]
+
+func _pickup_position() -> Vector2:
+	return Vector2(112 + (zone_index % 3) * 18, 56 + (zone_index % 2) * 22)
 
 func _in_grass() -> bool:
-	return (Rect2(35, 42, 54, 32).has_point(player_position)
-		or Rect2(96, 126, 64, 24).has_point(player_position)
-		or Rect2(272, 118, 28, 28).has_point(player_position))
+	for patch in current_map_grass:
+		if patch.has_point(player_position):
+			return true
+	return false
 
 func _update_world_hud() -> void:
 	if phase != "world":
 		return
 	if mission_label:
-		var mission_text := "Misión %d/%d: %s" % [min(mission_index + 1, TOTAL_MAIN_MISSIONS), TOTAL_MAIN_MISSIONS, main_missions[mission_index]]
-		mission_label.text = mission_text
+		mission_label.text = "MISIÓN %02d/%02d · %s" % [min(mission_index + 1, TOTAL_MAIN_MISSIONS), TOTAL_MAIN_MISSIONS, MISSIONS[mission_index]]
 	if zone_label:
 		zone_label.text = current_zone
-
-func _try_next_zone() -> void:
-	if zone_index >= zones.size() - 1:
-		message_label.text = "Has llegado a la Cima del Cielo. Completa las misiones finales."
-		return
-	var needed: int = zone_requirements[zone_index + 1]
-	if captured_count < needed:
-		message_label.text = "El camino está bloqueado. Necesitas %d criaturas capturadas." % needed
-		player_position.x = WORLD_RECT.end.x - 18.0
-		return
-	zone_index += 1
-	current_zone = zones[zone_index]
-	player_position = Vector2(22, 98)
-	player.position = player_position
-	if unlocked_zones < zone_index + 1:
-		unlocked_zones = zone_index + 1
-	_complete_mission(min(4 + zone_index, main_missions.size() - 1))
-	message_label.text = "Llegaste a %s. Busca hierba, objetos y personajes." % current_zone
-	_build_world()
+	if party_label:
+		party_label.text = "Equipo %d/6   $%d   P %d   B %d" % [team.size(), inventory["Monedas"], inventory["Pociones"], inventory["Pokébolas"]]
 
 func _complete_mission(index: int) -> void:
-	if index < 0 or index >= main_missions.size() or completed_missions.has(main_missions[index]):
+	if index < 0 or index >= MISSIONS.size() or completed_mission_ids.has(index):
 		return
-	completed_missions.append(main_missions[index])
-	mission_index = clampi(index + 1, 0, main_missions.size() - 1)
+	completed_mission_ids.append(index)
+	completed_mission_ids.sort()
+	mission_index = 0
+	while mission_index < MISSIONS.size() and completed_mission_ids.has(mission_index):
+		mission_index += 1
+	mission_index = clampi(mission_index, 0, MISSIONS.size() - 1)
+	_save_game()
 
-func _start_encounter() -> void:
-	phase = "battle"
-	encounter_kind = "wild"
-	selected_profile = creature_records[(pokedex_seen + captured_count + encounter_counter) % creature_records.size()]
-	selected_creature = selected_profile["name"]
-	pokedex_seen += 1
-	_spawn_combat_fx(selected_profile["type"], character_data[selected_character]["type"])
-	_clear_ui()
-	var bg := ColorRect.new()
-	bg.color = Color("18233a")
-	bg.size = VIEW_SIZE
-	ui_parent.add_child(bg)
-	var arena := TextureRect.new()
-	var arena_path: String = "res://assets/graphics/arenas/" + zone_arena_images[zone_index % zone_arena_images.size()]
-	arena.texture = load(arena_path)
-	arena.position = Vector2(0, 20)
-	arena.size = Vector2(320, 120)
-	arena.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	arena.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	arena.modulate = Color(1, 1, 1, 0.48)
-	ui_parent.add_child(arena)
-	_label("¡ENCUENTRO SALVAJE!", Vector2(0, 12), Vector2(320, 18), 13).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label("Una criatura apareció en la hierba alta:\n\n%s · %s\nAtaques: %s / %s\n\nEl resultado volverá a cambiar tu progreso." % [selected_creature, selected_profile["type"], selected_profile["attacks"][0]["name"], selected_profile["attacks"][1]["name"]], Vector2(28, 42), Vector2(264, 58), 8).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_button("Atacar", Vector2(28, 122), Vector2(78, 23), func(): _battle_result(false))
-	_button("Pokébola", Vector2(121, 122), Vector2(78, 23), func(): _battle_result(true))
-	_button("Huir", Vector2(214, 122), Vector2(78, 23), func(): _return_to_world("Escapaste. La criatura puede volver a aparecer."))
+func _complete_zone_event(event_name: String) -> void:
+	var rows: Array = ZONE_EVENTS.get(event_name, [])
+	if zone_index >= 0 and zone_index < rows.size():
+		_complete_mission(int(rows[zone_index]))
 
-func _battle_result(capture: bool) -> void:
-	if encounter_kind == "rival":
-		inventory["Monedas"] += 50 + zone_index * 20
-		var rival_name := current_rival
-		_complete_mission(9 if rival_name == "Ángel" else 14 if rival_name == "Alien" else 35)
-		if rival_name == "Ángel":
-			unlocked_zones = max(unlocked_zones, 2)
-		elif rival_name == "Alien":
-			unlocked_zones = max(unlocked_zones, 3)
-		else:
-			unlocked_zones = zones.size()
-		_return_to_world("Venciste a %s. Una nueva ruta quedó disponible." % rival_name)
+func _try_next_zone() -> void:
+	if zone_index >= ZONES.size() - 1:
+		player_position.x = WORLD_RECT.end.x - 18.0
+		_set_message("La Cima del Cielo no tiene otra salida. Busca al Equipo Sombra.")
 		return
-	if capture and inventory["Pokébolas"] > 0:
-		inventory["Pokébolas"] -= 1
-		captured_count += 1
-		inventory["Monedas"] += 10
-		_complete_mission(3)
-		_return_to_world("¡Capturaste a %s! Regresas al mundo." % selected_creature)
-	elif not capture:
-		inventory["Monedas"] += 5
-		_complete_mission(3)
-		_return_to_world("Ganaste el combate contra %s y obtuviste experiencia." % selected_creature)
-	else:
-		_return_to_world("No tienes Pokébolas. Debes visitar la tienda.")
+	var destination := zone_index + 1
+	var required: int = ZONE_REQUIREMENTS[destination]
+	if team.size() < required:
+		player_position.x = WORLD_RECT.end.x - 18.0
+		_set_message("El camino está bloqueado. Tu equipo necesita %d criaturas." % required)
+		return
+	if destination == 2 and not beaten_rivals.has("Ángel"):
+		player_position.x = WORLD_RECT.end.x - 18.0
+		_set_message("Ángel espera en Ruta 1. Supera su reto para abrir el Bosque Verde.")
+		return
+	if destination == 3 and not beaten_rivals.has("Ailen"):
+		player_position.x = WORLD_RECT.end.x - 18.0
+		_set_message("Ailen te espera en el Bosque Verde. Gana su reto para avanzar.")
+		return
+	if destination == 9 and not beaten_rivals.has("Adrián"):
+		player_position.x = WORLD_RECT.end.x - 18.0
+		_set_message("Adrián custodia la entrada a la Cima. Supera su reto primero.")
+		return
+	zone_index = destination
+	unlocked_zones = maxi(unlocked_zones, zone_index + 1)
+	player_position = Vector2(20, 105)
+	encounter_counter = 0
+	_complete_zone_event("enter")
+	_show_world("Llegaste a %s. Explora la hierba y busca a los personajes." % ZONES[zone_index])
 
-func _return_to_world(text: String) -> void:
-	phase = "world"
-	_clear_ui()
-	_build_world()
-	mission_label = _label("", Vector2(8, 2), Vector2(224, 19), 8)
-	zone_label = _label("", Vector2(224, 2), Vector2(88, 19), 8)
-	zone_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	message_label = _label(text, Vector2(8, 148), Vector2(304, 24), 7)
+func _set_message(text: String) -> void:
+	status_text = text
+	if is_instance_valid(message_label):
+		message_label.text = text
+
+func _world_touch_controls() -> void:
+	_world_direction_button("▲", Vector2(24, 125), "up")
+	_world_direction_button("◀", Vector2(4, 146), "left")
+	_world_direction_button("▼", Vector2(24, 146), "down")
+	_world_direction_button("▶", Vector2(44, 146), "right")
+
+func _world_direction_button(text: String, pos: Vector2, direction: String) -> void:
+	var button := Button.new()
+	button.text = text
+	button.position = pos
+	button.size = Vector2(20, 20)
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 8)
+	button.add_theme_color_override("font_color", Color("#fff4d3"))
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#223948", 0.88)
+	style.border_color = Color("#a8c1c5", 0.75)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(3)
+	button.add_theme_stylebox_override("normal", style)
+	button.add_theme_stylebox_override("hover", style)
+	button.add_theme_stylebox_override("pressed", style)
+	button.button_down.connect(Callable(self, "_set_world_touch_direction").bind(direction, true))
+	button.button_up.connect(Callable(self, "_set_world_touch_direction").bind(direction, false))
+	ui_parent.add_child(button)
+
+func _set_world_touch_direction(direction: String, pressed: bool) -> void:
+	world_touch_directions[direction] = pressed
+
+func _interact() -> void:
+	if phase != "world":
+		return
+	var nearest: Dictionary = {}
+	var nearest_distance := 999.0
+	for npc in world_npcs:
+		var distance: float = player_position.distance_to(npc["position"])
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest = npc
+	if not nearest.is_empty() and nearest_distance <= 25.0:
+		_interact_with_npc(str(nearest["id"]))
+		return
+	if not collected_zone_items.has(zone_index) and player_position.distance_to(_pickup_position()) <= 16.0:
+		_collect_zone_item()
+		return
+	if player_position.x >= 278.0:
+		_try_next_zone()
+		return
+	_set_message("No hay nadie cerca. Busca a los personajes marcados o explora la hierba.")
+
+func _interact_with_npc(id: String) -> void:
+	match id:
+		"Profesor":
+			_complete_mission(2)
+			_set_message("Profesor DC: usa la hierba para encontrar criaturas; E sirve para hablar.")
+		"Centro":
+			for creature in team:
+				creature["hp"] = creature["max_hp"]
+			inventory["Pociones"] = maxi(int(inventory["Pociones"]), 2)
+			_save_game()
+			_set_message("Centro de Criaturas: equipo recuperado y dos Pociones de cortesía.")
+		"Tienda":
+			_show_shop()
+		"Guia":
+			_complete_zone_event("talk")
+			_set_message("%s: el camino del este se abre al reunir el equipo necesario." % _zone_guide_name())
+		"Angel":
+			_start_named_rival("Ángel")
+		"Ailen":
+			_start_named_rival("Ailen")
+		"Adrian":
+			_start_named_rival("Adrián")
+		"GuardianAgua":
+			_start_named_rival("Guardián del Agua")
+		"GuardianGris":
+			_start_named_rival("Guardián Gris")
+		"SombraFinal":
+			if beaten_rivals.has("Adrián") and team.size() >= 6:
+				_start_final_battle()
+			else:
+				_set_message("Equipo Sombra bloquea la cima. Reúne seis criaturas y supera el reto de Adrián.")
+	_save_game()
 	_update_world_hud()
 
-func _spawn_combat_fx(attacker_type: String, defender_type: String) -> void:
-	if combat_fx and is_instance_valid(combat_fx):
-		combat_fx.queue_free()
-	combat_fx = Node2D.new()
-	combat_fx.set_script(load("res://src/combat/combat_fx.gd"))
-	world_parent.add_child(combat_fx)
-	combat_fx.configure(attacker_type, defender_type)
+func _collect_zone_item() -> void:
+	collected_zone_items.append(zone_index)
+	inventory["Monedas"] += 10 + zone_index * 2
+	if zone_index % 2 == 0:
+		inventory["Pociones"] += 1
+	else:
+		inventory["Pokébolas"] += 1
+	_complete_zone_event("pickup")
+	_save_game()
+	_set_message("Encontraste un objeto de la misión. +monedas y una provisión.")
+	_show_world(status_text)
 
-func _start_rival_battle(rival_name: String) -> void:
-	phase = "battle"
-	encounter_kind = "rival"
+func _start_named_rival(rival_name: String) -> void:
+	if beaten_rivals.has(rival_name):
+		_set_message("Ya superaste el reto de %s. La ruta está despejada." % rival_name)
+		return
+	var requirement := 2
+	if rival_name == "Ailen":
+		requirement = 4
+	elif rival_name == "Adrián":
+		requirement = 6
+	if team.size() < requirement:
+		_set_message("%s espera un equipo de %d criaturas. Explora la hierba y captura más." % [rival_name, requirement])
+		return
 	current_rival = rival_name
-	var enemy: Dictionary = enemy_records[zone_index % enemy_records.size()]
-	_spawn_combat_fx(enemy["type"], character_data[selected_character]["type"])
+	encounter_kind = "rival"
+	var enemy_index := 0 if rival_name == "Ángel" else 1 if rival_name == "Ailen" else 2 if rival_name == "Adrián" else 3
+	enemy_profile = enemy_records[enemy_index % enemy_records.size()].duplicate(true)
+	enemy_profile["name"] = rival_name if rival_name.begins_with("Guardián") else "Compañero de " + rival_name
+	_start_battle_state(5 + zone_index + team.size() / 2)
+
+func _start_final_battle() -> void:
+	current_rival = "Equipo Sombra"
+	encounter_kind = "final"
+	enemy_profile = enemy_records[enemy_records.size() - 1].duplicate(true)
+	enemy_profile["name"] = "Líder del Equipo Sombra"
+	_start_battle_state(10)
+
+func _start_wild_encounter() -> void:
+	encounter_kind = "wild"
+	var habitat: String = ZONES[zone_index]
+	var candidates: Array[Dictionary] = []
+	for record in creature_records:
+		if str(record["habitat"]) == habitat and str(record["rarity"]) != "legendaria":
+			candidates.append(record)
+	if candidates.is_empty():
+		for record in creature_records:
+			if str(record["rarity"]) != "legendaria":
+				candidates.append(record)
+	enemy_profile = candidates[rng.randi_range(0, candidates.size() - 1)].duplicate(true)
+	if not seen_creatures.has(str(enemy_profile["name"])):
+		seen_creatures.append(str(enemy_profile["name"]))
+	_complete_mission(2)
+	_start_battle_state(3 + zone_index + rng.randi_range(0, 2))
+
+func _start_battle_state(level: int) -> void:
+	if team.is_empty():
+		_show_world("No tienes criaturas en tu equipo.")
+		return
+	if int(team[active_index]["hp"]) <= 0:
+		var next_alive := _first_healthy_creature()
+		if next_alive < 0:
+			_show_defeat("Todo tu equipo necesita descansar en el Centro de Criaturas.")
+			return
+		active_index = next_alive
+	enemy_level = level
+	phase = "battle"
+	_clear_ui()
+	_clear_world()
+	var arena_node := Node2D.new()
+	arena_node.set_script(load("res://src/combat/arena_action_battle.gd"))
+	world_parent.add_child(arena_node)
+	battle_instance = arena_node
+	battle_instance.connect("battle_finished", _on_action_battle_finished)
+	var arena_path: String = "res://assets/graphics/arenas/" + str(ARENAS[zone_index % ARENAS.size()])
+	var can_capture: bool = encounter_kind == "wild" and int(inventory["Pokébolas"]) > 0 and team.size() < 6
+	battle_instance.call("setup", team[active_index], enemy_profile, enemy_level, arena_path, encounter_kind == "wild", can_capture)
+
+func _first_healthy_creature() -> int:
+	for i in range(team.size()):
+		if int(team[i]["hp"]) > 0:
+			return i
+	return -1
+
+func _on_action_battle_finished(result: Dictionary) -> void:
+	if is_instance_valid(battle_instance):
+		battle_instance.queue_free()
+	battle_instance = null
+	var action := str(result.get("action", "escape"))
+	match action:
+		"capture":
+			if int(inventory["Pokébolas"]) <= 0 or team.size() >= 6:
+				_show_world("No tienes una Pokébola o el equipo está completo.")
+				return
+			inventory["Pokébolas"] -= 1
+			var attacks: Array = enemy_profile.get("attacks", [])
+			var first_attack := "Ataque veloz"
+			var second_attack := "Ataque especial"
+			if attacks.size() >= 2:
+				first_attack = str(attacks[0].get("name", first_attack))
+				second_attack = str(attacks[1].get("name", second_attack))
+			var name := str(enemy_profile.get("name", "Criatura"))
+			team.append(_make_creature(name, str(enemy_profile.get("type", "Normal")), first_attack, second_attack, enemy_level))
+			_mark_captured_seen(name)
+			inventory["Monedas"] += 10
+			_complete_zone_event("capture")
+			_complete_mission(3)
+			_save_game()
+			_show_world("¡Capturaste a %s! Se unió a tu equipo." % name)
+		"win":
+			if encounter_kind == "wild":
+				inventory["Monedas"] += 5 + enemy_level
+				var active: Dictionary = team[active_index]
+				active["xp"] = int(active.get("xp", 0)) + 10 + enemy_level
+				if int(active["xp"]) >= int(active["level"]) * 12:
+					active["xp"] = int(active["xp"]) - int(active["level"]) * 12
+					active["level"] = int(active["level"]) + 1
+					active["max_hp"] = int(active["max_hp"]) + 3
+					active["hp"] = mini(int(active["max_hp"]), int(active["hp"]) + 3)
+					_show_world("¡Victoria! %s subió al nivel %d." % [active["name"], active["level"]])
+				else:
+					_show_world("¡Victoria! Ganaste a %s y recibiste monedas." % enemy_profile.get("name", "la criatura"))
+				_save_game()
+				return
+			inventory["Monedas"] += 30 + zone_index * 10
+			if not beaten_rivals.has(current_rival):
+				beaten_rivals.append(current_rival)
+			_complete_mission(_rival_mission_index())
+			if current_rival == "Equipo Sombra":
+				_complete_mission(39)
+				_save_game()
+				_show_ending()
+				return
+			var reward_text := "¡Venciste a %s! Recibiste %d monedas." % [current_rival, 30 + zone_index * 10]
+			if current_rival == "Ángel":
+				unlocked_zones = maxi(unlocked_zones, 2)
+				reward_text += " El Bosque Verde podrá abrirse con dos criaturas."
+			elif current_rival == "Ailen":
+				unlocked_zones = maxi(unlocked_zones, 3)
+				reward_text += " El sendero hacia el bosque queda despejado."
+			elif current_rival == "Adrián":
+				unlocked_zones = maxi(unlocked_zones, ZONES.size() - 1)
+				reward_text += " La entrada a la Cima del Cielo está abierta."
+			_save_game()
+			_show_world(reward_text)
+		"defeat":
+			_show_defeat("Tu criatura se quedó sin energía. El Centro puede recuperarla.")
+		"escape":
+			_show_world("Te retiraste de la batalla. La criatura volvió a la hierba.")
+	_save_game()
+
+func _rival_mission_index() -> int:
+	match current_rival:
+		"Ángel":
+			return 9
+		"Ailen":
+			return 14
+		"Adrián":
+			return 35
+		"Guardián del Agua":
+			return 23
+		"Guardián Gris":
+			return 29
+		"Equipo Sombra":
+			return 38
+		_:
+			return -1
+
+func _show_defeat(message: String) -> void:
+	phase = "defeat"
 	_clear_ui()
 	var bg := ColorRect.new()
-	bg.color = Color("291c32")
+	bg.color = Color("#17202d")
 	bg.size = VIEW_SIZE
 	ui_parent.add_child(bg)
-	var arena := TextureRect.new()
-	arena.texture = load("res://assets/graphics/arenas/" + zone_arena_images[zone_index % zone_arena_images.size()])
-	arena.position = Vector2(0, 20)
-	arena.size = Vector2(320, 120)
-	arena.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	arena.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	arena.modulate = Color(1, 0.8, 0.9, 0.5)
-	ui_parent.add_child(arena)
-	_label("¡RETO DE %s!" % rival_name.to_upper(), Vector2(0, 12), Vector2(320, 18), 13).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label("Tiene %d criaturas preparadas.\nEnemigo: %s (%s)\nAtaque: %s · trayectoria curva" % [rival_requirements[rival_name], enemy["name"], enemy["type"], enemy["attacks"][0]["name"]], Vector2(24, 48), Vector2(272, 48), 8).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_button("Luchar", Vector2(64, 122), Vector2(84, 23), func(): _battle_result(false))
-	_button("Volver", Vector2(172, 122), Vector2(84, 23), func(): _return_to_world("Decidiste prepararte antes del reto."))
+	_label("REPLIEGUE", Vector2(0, 24), Vector2(320, 25), 16, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label(message, Vector2(30, 66), Vector2(260, 48), 9).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_button("Volver al Centro", Vector2(75, 124), Vector2(170, 23), _recover_after_defeat, 8)
+	_save_game()
 
-func _try_interaction() -> void:
-	if player_position.distance_to(Vector2(242, 82)) < 28.0:
-		message_label.text = "Profesor DC: Completa las misiones y lleva suficientes criaturas para avanzar."
-		_complete_mission(2)
-	elif player_position.distance_to(Vector2(58, 102)) < 28.0:
-		message_label.text = "Centro de Criaturas: tu equipo está descansado."
-		inventory["Pociones"] = max(inventory["Pociones"], 3)
-	elif player_position.distance_to(Vector2(154, 80)) < 24.0 and captured_count >= rival_requirements["Ángel"]:
-		_start_rival_battle("Ángel")
-	elif player_position.distance_to(Vector2(176, 124)) < 24.0 and captured_count >= rival_requirements["Alien"]:
-		_start_rival_battle("Alien")
-	elif player_position.distance_to(Vector2(276, 96)) < 24.0 and captured_count >= rival_requirements["Adrián"]:
-		_start_rival_battle("Adrián")
-	else:
-		message_label.text = "Aún no puedes iniciar ese reto. Revisa la misión y captura más criaturas."
-	_update_world_hud()
+func _recover_after_defeat() -> void:
+	for creature in team:
+		creature["hp"] = maxi(1, int(creature["max_hp"]) / 2)
+	inventory["Monedas"] = maxi(0, int(inventory["Monedas"]) - 10)
+	_save_game()
+	_show_world("El Centro recuperó a tu equipo. Perdiste 10 monedas; puedes volver a intentarlo.")
 
-func _unhandled_input(event: InputEvent) -> void:
-	if phase == "world" and event.is_action_pressed("ui_accept"):
-		_try_interaction()
+func _show_ending() -> void:
+	phase = "ending"
+	_clear_ui()
+	var bg := ColorRect.new()
+	bg.color = Color("#18263a")
+	bg.size = VIEW_SIZE
+	ui_parent.add_child(bg)
+	var art := TextureRect.new()
+	art.texture = load("res://assets/graphics/branding/poketgameportada.jpg")
+	art.position = Vector2(194, 16)
+	art.size = Vector2(110, 145)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	ui_parent.add_child(art)
+	_label("¡CAMPEÓN!", Vector2(12, 17), Vector2(174, 26), 19, Color("#f2bd51"))
+	_label("Has protegido las piedras legendarias, vencido al Equipo Sombra y completado la aventura de Profesor DC.", Vector2(15, 54), Vector2(164, 58), 9)
+	_label("Criaturas: %d   Misiones: %d/40" % [team.size(), completed_mission_ids.size()], Vector2(14, 117), Vector2(175, 15), 7, Color("#d6e5e9"))
+	_button("Seguir explorando", Vector2(16, 144), Vector2(154, 21), _show_world, 7)
+	_button("Título", Vector2(176, 144), Vector2(68, 21), _show_title, 7)
+	_button("Nueva", Vector2(246, 144), Vector2(65, 21), _show_selection, 7)
+	_save_game()
+
+func _show_inventory() -> void:
+	phase = "menu"
+	_clear_ui()
+	var bg := ColorRect.new()
+	bg.color = Color("#152236")
+	bg.size = VIEW_SIZE
+	ui_parent.add_child(bg)
+	_label("MOCHILA", Vector2(0, 10), Vector2(320, 22), 15, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("Pokébolas  %d\nPociones  %d\nMonedas  %d" % [inventory["Pokébolas"], inventory["Pociones"], inventory["Monedas"]], Vector2(34, 45), Vector2(136, 53), 10)
+	_label("Equipo %d / 6\nActivo: %s  ·  %d/%d PS" % [team.size(), team[active_index]["name"], team[active_index]["hp"], team[active_index]["max_hp"]], Vector2(170, 45), Vector2(130, 46), 8, Color("#d7e3e5"))
+	_button("Usar Poción", Vector2(18, 112), Vector2(92, 21), _use_field_potion, 7)
+	_button("Comprar", Vector2(116, 112), Vector2(86, 21), _show_shop, 7)
+	_button("Equipo", Vector2(208, 112), Vector2(94, 21), _show_party, 7)
+	_button("Volver", Vector2(104, 148), Vector2(112, 20), _return_to_world, 8)
+	_label("I: mochila   P: Pokédex   Tab: equipo   Esc: pausa", Vector2(10, 168), Vector2(300, 10), 6, Color("#b6c5ce")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+func _use_field_potion() -> void:
+	if int(inventory["Pociones"]) <= 0:
+		_show_inventory()
+		return
+	var active: Dictionary = team[active_index]
+	if int(active["hp"]) >= int(active["max_hp"]):
+		_show_inventory()
+		return
+	inventory["Pociones"] -= 1
+	active["hp"] = mini(int(active["max_hp"]), int(active["hp"]) + 18)
+	_save_game()
+	_show_inventory()
+
+func _show_shop() -> void:
+	phase = "menu"
+	_clear_ui()
+	var bg := ColorRect.new()
+	bg.color = Color("#1b2939")
+	bg.size = VIEW_SIZE
+	ui_parent.add_child(bg)
+	_label("TIENDA DE PUEBLO", Vector2(0, 12), Vector2(320, 21), 14, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("Monedas: %d\nPoción: 18 monedas   ·   cura 18 PS\nPokébola: 12 monedas   ·   captura criaturas" % inventory["Monedas"], Vector2(28, 48), Vector2(264, 44), 8)
+	_button("Comprar Poción", Vector2(22, 105), Vector2(126, 22), _buy_potion, 8)
+	_button("Comprar Pokébola", Vector2(170, 105), Vector2(128, 22), _buy_ball, 8)
+	_button("Volver a mochila", Vector2(85, 143), Vector2(150, 21), _show_inventory, 8)
+
+func _buy_potion() -> void:
+	if int(inventory["Monedas"]) >= 18:
+		inventory["Monedas"] -= 18
+		inventory["Pociones"] += 1
+		_save_game()
+	_show_shop()
+
+func _buy_ball() -> void:
+	if int(inventory["Monedas"]) >= 12:
+		inventory["Monedas"] -= 12
+		inventory["Pokébolas"] += 1
+		_save_game()
+	_show_shop()
+
+func _show_pokedex() -> void:
+	phase = "menu"
+	_clear_ui()
+	var bg := ColorRect.new()
+	bg.color = Color("#172438")
+	bg.size = VIEW_SIZE
+	ui_parent.add_child(bg)
+	_label("POKÉDEX  ·  %d vistas / %d capturadas" % [seen_creatures.size(), caught_creatures.size()], Vector2(0, 8), Vector2(320, 20), 11, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var all_names: Array[String] = []
+	for record in creature_records:
+		all_names.append(str(record["name"]))
+	var page_count := maxi(1, int(ceil(float(all_names.size()) / 8.0)))
+	var start := dex_page * 8
+	for i in range(start, mini(start + 8, all_names.size())):
+		var name := all_names[i]
+		var seen := seen_creatures.has(name) or caught_creatures.has(name)
+		var caught := caught_creatures.has(name)
+		var mark := "✓" if caught else "◉" if seen else "—"
+		var x := 22.0 if (i - start) < 4 else 166.0
+		var y := 38.0 + float((i - start) % 4) * 19.0
+		_label("%s  %s" % [mark, name if seen else "????????"], Vector2(x, y), Vector2(140, 15), 8, Color("#d9e6e8") if seen else Color("#87939d"))
+	_button("‹", Vector2(104, 123), Vector2(35, 19), Callable(self, "_change_dex_page").bind(-1), 9)
+	_label("%d / %d" % [dex_page + 1, page_count], Vector2(142, 125), Vector2(39, 14), 7).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_button("›", Vector2(182, 123), Vector2(35, 19), Callable(self, "_change_dex_page").bind(1), 9)
+	_button("Volver", Vector2(104, 150), Vector2(112, 20), _return_to_world, 8)
+
+func _change_dex_page(delta: int) -> void:
+	var pages := maxi(1, int(ceil(float(creature_records.size()) / 8.0)))
+	dex_page = posmod(dex_page + delta, pages)
+	_show_pokedex()
+
+func _show_party() -> void:
+	phase = "menu"
+	_clear_ui()
+	var bg := ColorRect.new()
+	bg.color = Color("#152236")
+	bg.size = VIEW_SIZE
+	ui_parent.add_child(bg)
+	_label("EQUIPO  ·  %d / 6" % team.size(), Vector2(0, 7), Vector2(320, 20), 13, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for i in range(team.size()):
+		var creature: Dictionary = team[i]
+		var selected := "▶ " if i == active_index else ""
+		var row := "%s%s  ·  %s Nv.%d  ·  %d/%d PS" % [selected, creature["name"], creature["type"], creature["level"], creature["hp"], creature["max_hp"]]
+		_button(row, Vector2(18, 34 + i * 19), Vector2(284, 17), Callable(self, "_set_active_creature").bind(i), 7)
+	_button("Volver", Vector2(104, 153), Vector2(112, 19), Callable(self, "_close_party"), 8)
+
+func _set_active_creature(index: int) -> void:
+	if index < 0 or index >= team.size() or int(team[index]["hp"]) <= 0:
+		return
+	active_index = index
+	_save_game()
+	_show_party()
+
+func _close_party() -> void:
+	_return_to_world()
+
+func _show_pause() -> void:
+	phase = "pause"
+	_save_game()
+	_clear_ui()
+	var bg := ColorRect.new()
+	bg.color = Color("#142236", 0.98)
+	bg.size = VIEW_SIZE
+	ui_parent.add_child(bg)
+	_label("PAUSA", Vector2(0, 17), Vector2(320, 24), 17, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("Flechas / WASD: moverte\nE: hablar / recoger\nI: mochila · P: Pokédex · Tab: equipo\nEsc: volver", Vector2(76, 51), Vector2(200, 54), 8)
+	_button("Continuar", Vector2(30, 126), Vector2(110, 22), _return_to_world, 8)
+	_button("Guardar y título", Vector2(176, 126), Vector2(114, 22), _show_title, 8)
+	_label("La partida se guarda automáticamente.", Vector2(32, 158), Vector2(256, 12), 7, Color("#b9c9d2")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+func _return_to_world() -> void:
+	_show_world("")
+
+func _mark_captured_seen(name: String) -> void:
+	if not seen_creatures.has(name):
+		seen_creatures.append(name)
+	if not caught_creatures.has(name):
+		caught_creatures.append(name)
+
+func _first_alive_index() -> int:
+	return _first_healthy_creature()
+
+func _set_battle_feedback(message: String) -> void:
+	status_text = message
+
+func _show_world_after_battle(message: String) -> void:
+	_save_game()
+	_show_world(message)

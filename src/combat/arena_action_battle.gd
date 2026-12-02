@@ -1,0 +1,384 @@
+extends Node2D
+class_name ArenaActionBattle
+
+signal battle_finished(result: Dictionary)
+
+const VIEW_SIZE := Vector2(320, 180)
+const SPRITE_SHEET := preload("res://assets/graphics/creatures/sprites_runtime.png")
+const TYPE_GROUPS := {"Planta": 0, "Agua": 1, "Fuego": 2, "Eléctrico": 3}
+const SHOT_SPECS := [
+	{"name": "CORTO", "range": 96.0, "speed": 260.0, "damage": 15, "cooldown": 0.28, "radius": 3.4, "color": Color("#ffb347")},
+	{"name": "MEDIO", "range": 176.0, "speed": 195.0, "damage": 11, "cooldown": 0.42, "radius": 3.0, "color": Color("#46e0d2")},
+	{"name": "LARGO", "range": 288.0, "speed": 145.0, "damage": 17, "cooldown": 0.72, "radius": 2.7, "color": Color("#c28cff")}
+]
+
+var creature: Dictionary = {}
+var opponent: Dictionary = {}
+var wild_encounter := true
+var capture_allowed := true
+var arena_texture: Texture2D
+var player_sprite: Sprite2D
+var opponent_sprite: Sprite2D
+var player_position := Vector2(54, 96)
+var opponent_position := Vector2(262, 72)
+var player_hp := 1
+var player_max_hp := 1
+var opponent_hp := 1
+var opponent_max_hp := 1
+var elapsed := 0.0
+var enemy_shot_timer := 0.85
+var sprite_timer := 0.0
+var invulnerable_timer := 0.0
+var cooldowns := [0.0, 0.0, 0.0]
+var shots: Array[Dictionary] = []
+var touch_directions := {"left": false, "right": false, "up": false, "down": false}
+var battle_over := false
+var emitted := false
+var message := "Muévete, esquiva y elige tu proyectil."
+var layer: CanvasLayer
+var player_bar: ColorRect
+var opponent_bar: ColorRect
+var player_hp_text: Label
+var opponent_hp_text: Label
+var message_label: Label
+var combat_controls: Array[Control] = []
+var direction_controls: Array[Control] = []
+
+func setup(player_data: Dictionary, opponent_data: Dictionary, opponent_level: int, arena_path: String, is_wild: bool, may_capture: bool) -> void:
+	creature = player_data
+	opponent = opponent_data
+	wild_encounter = is_wild
+	capture_allowed = may_capture
+	arena_texture = load(arena_path) as Texture2D
+	player_hp = int(creature.get("hp", 30))
+	player_max_hp = maxi(1, int(creature.get("max_hp", 30)))
+	player_hp = clampi(player_hp, 0, player_max_hp)
+	opponent_max_hp = 38 + opponent_level * 4
+	opponent_hp = opponent_max_hp
+	player_position = Vector2(52, 93)
+	opponent_position = Vector2(258, 72)
+	_build_fighters()
+	_build_hud()
+	set_process(true)
+	queue_redraw()
+
+func _build_fighters() -> void:
+	player_sprite = Sprite2D.new()
+	player_sprite.name = "PlayerCreature"
+	player_sprite.texture = SPRITE_SHEET
+	player_sprite.hframes = 12
+	player_sprite.vframes = 8
+	player_sprite.frame_coords = Vector2i(_sprite_group(creature), 0)
+	player_sprite.scale = Vector2(2.15, 2.15)
+	player_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	player_sprite.position = player_position
+	player_sprite.z_index = 3
+	add_child(player_sprite)
+
+	opponent_sprite = Sprite2D.new()
+	opponent_sprite.name = "OpponentCreature"
+	opponent_sprite.texture = SPRITE_SHEET
+	opponent_sprite.hframes = 12
+	opponent_sprite.vframes = 8
+	opponent_sprite.frame_coords = Vector2i(_sprite_group(opponent, true), 0)
+	opponent_sprite.scale = Vector2(2.35, 2.35)
+	opponent_sprite.flip_h = true
+	opponent_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	opponent_sprite.position = opponent_position
+	opponent_sprite.z_index = 3
+	add_child(opponent_sprite)
+
+func _sprite_group(profile: Dictionary, opponent_side := false) -> int:
+	var element := str(profile.get("type", "Normal"))
+	if TYPE_GROUPS.has(element):
+		return int(TYPE_GROUPS[element])
+	var species := str(profile.get("name", "criatura"))
+	return posmod(abs(species.hash()) + (1 if opponent_side else 0), 4)
+
+func _build_hud() -> void:
+	layer = CanvasLayer.new()
+	layer.layer = 120
+	add_child(layer)
+	var top_panel := ColorRect.new()
+	top_panel.position = Vector2(0, 0)
+	top_panel.size = Vector2(320, 35)
+	top_panel.color = Color("#111b2b", 0.94)
+	layer.add_child(top_panel)
+
+	_add_label(str(creature.get("name", "Tu criatura")), Vector2(8, 2), Vector2(132, 12), 8, Color("#fff1cb"))
+	_add_label(str(opponent.get("name", "Criatura salvaje")), Vector2(180, 2), Vector2(132, 12), 8, Color("#fff1cb"))
+	player_bar = _add_bar(Vector2(8, 16), 112, Color("#6fda77"))
+	opponent_bar = _add_bar(Vector2(200, 16), 112, Color("#edc35d"))
+	player_hp_text = _add_label("", Vector2(8, 23), Vector2(112, 10), 6, Color("#edf3ef"))
+	opponent_hp_text = _add_label("", Vector2(200, 23), Vector2(112, 10), 6, Color("#edf3ef"))
+	message_label = _add_label(message, Vector2(74, 106), Vector2(235, 19), 7, Color("#ffffff"))
+	_add_label("ARENA  ·  MOVER: FLECHAS/WASD  ·  DISPARAR: 1 / 2 / 3", Vector2(72, 36), Vector2(239, 11), 6, Color("#fff1cb"))
+
+	_build_dpad()
+	var short_button := _attack_button("1  CORTO\n96 px", Vector2(119, 145), SHOT_SPECS[0]["color"], 0)
+	var medium_button := _attack_button("2  MEDIO\n176 px", Vector2(185, 145), SHOT_SPECS[1]["color"], 1)
+	var long_button := _attack_button("3  LARGO\n288 px", Vector2(251, 145), SHOT_SPECS[2]["color"], 2)
+	combat_controls.append(short_button)
+	combat_controls.append(medium_button)
+	combat_controls.append(long_button)
+	if wild_encounter:
+		var escape := _small_button("Huir", Vector2(276, 54), Vector2(38, 16), Color("#604654"))
+		escape.pressed.connect(_escape)
+		combat_controls.append(escape)
+	_update_hud()
+
+func _build_dpad() -> void:
+	var up := _direction_button("▲", Vector2(34, 116), "up")
+	var left := _direction_button("◀", Vector2(11, 137), "left")
+	var right := _direction_button("▶", Vector2(57, 137), "right")
+	var down := _direction_button("▼", Vector2(34, 158), "down")
+	direction_controls.append_array([up, left, right, down])
+
+func _direction_button(text: String, pos: Vector2, direction: String) -> Button:
+	var button := _small_button(text, pos, Vector2(22, 20), Color("#344b5b"))
+	button.button_down.connect(Callable(self, "_set_touch_direction").bind(direction, true))
+	button.button_up.connect(Callable(self, "_set_touch_direction").bind(direction, false))
+	return button
+
+func _set_touch_direction(direction: String, pressed: bool) -> void:
+	touch_directions[direction] = pressed
+
+func _attack_button(text: String, pos: Vector2, color: Color, index: int) -> Button:
+	var button := _small_button(text, pos, Vector2(62, 28), color.darkened(0.55))
+	button.add_theme_color_override("font_color", color.lightened(0.35))
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_font_size_override("font_size", 7)
+	button.pressed.connect(Callable(self, "_fire_player_shot").bind(index))
+	return button
+
+func _small_button(text: String, pos: Vector2, size: Vector2, color: Color) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.position = pos
+	button.size = size
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 8)
+	button.add_theme_color_override("font_color", Color("#fff9eb"))
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.border_color = color.lightened(0.45)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(3)
+	button.add_theme_stylebox_override("normal", style)
+	button.add_theme_stylebox_override("hover", style)
+	button.add_theme_stylebox_override("pressed", style)
+	layer.add_child(button)
+	return button
+
+func _add_label(text: String, pos: Vector2, size: Vector2, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.position = pos
+	label.size = size
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_shadow_color", Color("#15202b"))
+	label.add_theme_constant_override("shadow_offset_x", 1)
+	label.add_theme_constant_override("shadow_offset_y", 1)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	layer.add_child(label)
+	return label
+
+func _add_bar(pos: Vector2, width: float, color: Color) -> ColorRect:
+	var base := ColorRect.new()
+	base.position = pos
+	base.size = Vector2(width, 5)
+	base.color = Color("#242d3a")
+	layer.add_child(base)
+	var fill := ColorRect.new()
+	fill.position = pos + Vector2(1, 1)
+	fill.size = Vector2(width - 2, 3)
+	fill.color = color
+	layer.add_child(fill)
+	return fill
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and not battle_over:
+		match event.keycode:
+			KEY_1:
+				_fire_player_shot(0)
+				get_viewport().set_input_as_handled()
+			KEY_2:
+				_fire_player_shot(1)
+				get_viewport().set_input_as_handled()
+			KEY_3:
+				_fire_player_shot(2)
+				get_viewport().set_input_as_handled()
+			KEY_ESCAPE:
+				if wild_encounter:
+					_escape()
+					get_viewport().set_input_as_handled()
+
+func _process(delta: float) -> void:
+	if battle_over:
+		return
+	elapsed += delta
+	sprite_timer += delta
+	invulnerable_timer = maxf(0.0, invulnerable_timer - delta)
+	for i in range(cooldowns.size()):
+		cooldowns[i] = maxf(0.0, float(cooldowns[i]) - delta)
+	var keyboard := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var touch := Vector2(float(touch_directions["right"]) - float(touch_directions["left"]), float(touch_directions["down"]) - float(touch_directions["up"]))
+	var movement := (keyboard + touch).limit_length(1.0)
+	if movement.length() > 0.05:
+		player_position += movement * 108.0 * delta
+		player_position.x = clampf(player_position.x, 18.0, 222.0)
+		player_position.y = clampf(player_position.y, 49.0, 124.0)
+		player_sprite.flip_h = movement.x < -0.05
+	player_sprite.position = player_position
+	opponent_position = Vector2(257.0 + sin(elapsed * 1.45) * 17.0, 73.0 + sin(elapsed * 1.8) * 14.0)
+	opponent_sprite.position = opponent_position
+	if sprite_timer >= 0.22:
+		sprite_timer = 0.0
+		player_sprite.frame_coords.x = _sprite_group(creature) * 3 + posmod(player_sprite.frame_coords.x + 1, 3)
+		opponent_sprite.frame_coords.x = _sprite_group(opponent, true) * 3 + posmod(opponent_sprite.frame_coords.x + 1, 3)
+	if player_sprite.frame_coords.x / 3 != _sprite_group(creature):
+		player_sprite.frame_coords.x = _sprite_group(creature) * 3
+	if opponent_sprite.frame_coords.x / 3 != _sprite_group(opponent, true):
+		opponent_sprite.frame_coords.x = _sprite_group(opponent, true) * 3
+	enemy_shot_timer -= delta
+	if enemy_shot_timer <= 0.0:
+		_fire_enemy_shot()
+		enemy_shot_timer = 1.05 if wild_encounter else 0.88
+	_update_shots(delta)
+	_update_hud()
+	queue_redraw()
+
+func _fire_player_shot(index: int) -> void:
+	if battle_over or index < 0 or index >= SHOT_SPECS.size() or float(cooldowns[index]) > 0.0:
+		return
+	var spec: Dictionary = SHOT_SPECS[index]
+	var direction := player_position.direction_to(opponent_position)
+	if direction.length() < 0.01:
+		direction = Vector2.RIGHT
+	shots.append({
+		"side": "player", "position": player_position + direction * 14.0, "direction": direction,
+		"travel": 0.0, "range": spec["range"], "speed": spec["speed"], "damage": spec["damage"],
+		"radius": spec["radius"], "color": spec["color"], "trail": spec["color"]
+	})
+	cooldowns[index] = float(spec["cooldown"])
+	message = "%s: %d px de alcance." % [spec["name"], int(spec["range"])]
+	if is_instance_valid(message_label):
+		message_label.text = message
+	queue_redraw()
+
+func _fire_enemy_shot() -> void:
+	if battle_over:
+		return
+	var direction := opponent_position.direction_to(player_position)
+	if direction.length() < 0.01:
+		direction = Vector2.LEFT
+	shots.append({
+		"side": "enemy", "position": opponent_position + direction * 14.0, "direction": direction,
+		"travel": 0.0, "range": 260.0, "speed": 104.0, "damage": 5,
+		"radius": 3.0, "color": Color("#fa667d"), "trail": Color("#fa667d")
+	})
+
+func _update_shots(delta: float) -> void:
+	for i in range(shots.size() - 1, -1, -1):
+		var shot: Dictionary = shots[i]
+		var step_distance: float = float(shot["speed"]) * delta
+		shot["position"] = shot["position"] + shot["direction"] * step_distance
+		shot["travel"] = float(shot["travel"]) + step_distance
+		if shot["side"] == "player" and shot["position"].distance_to(opponent_position) <= 13.0:
+			opponent_hp = maxi(0, opponent_hp - int(shot["damage"]))
+			message = "%s recibió %d de daño." % [opponent.get("name", "Rival"), shot["damage"]]
+			shots.remove_at(i)
+			if opponent_hp <= 0:
+				shots.clear()
+				_on_opponent_defeated()
+				return
+		elif shot["side"] == "enemy" and shot["position"].distance_to(player_position) <= 13.0 and invulnerable_timer <= 0.0:
+			player_hp = maxi(0, player_hp - int(shot["damage"]))
+			creature["hp"] = player_hp
+			invulnerable_timer = 0.58
+			message = "¡Impacto! Tu criatura perdió %d PS. Esquiva los disparos." % shot["damage"]
+			shots.remove_at(i)
+			if player_hp <= 0:
+				creature["hp"] = 0
+				_emit_result("defeat")
+				return
+		elif float(shot["travel"]) >= float(shot["range"]):
+			shots.remove_at(i)
+	_update_hud()
+
+func _on_opponent_defeated() -> void:
+	battle_over = true
+	set_process(false)
+	for control in combat_controls + direction_controls:
+		control.hide()
+	message = "¡Victoria! La arena queda en silencio."
+	if is_instance_valid(message_label):
+		message_label.text = message
+	if wild_encounter:
+		_show_capture_options()
+	else:
+		var title := _add_label("¡VICTORIA!", Vector2(99, 129), Vector2(135, 17), 12, Color("#ffe29a"))
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var done := _small_button("Continuar", Vector2(118, 152), Vector2(88, 20), Color("#526447"))
+		done.pressed.connect(func(): _emit_result("win"))
+
+func _show_capture_options() -> void:
+	var title := _add_label("¡Criatura derrotada!", Vector2(82, 126), Vector2(154, 16), 9, Color("#ffe29a"))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var capture := _small_button("Capturar", Vector2(105, 149), Vector2(91, 22), Color("#526447"))
+	capture.disabled = not capture_allowed
+	capture.tooltip_text = "Necesitas una Pokébola y espacio en el equipo." if not capture_allowed else "Registrar esta criatura en tu equipo."
+	capture.pressed.connect(func(): _emit_result("capture"))
+	var release := _small_button("Dejar ir", Vector2(203, 149), Vector2(82, 22), Color("#4a5261"))
+	release.pressed.connect(func(): _emit_result("win"))
+	if not capture_allowed:
+		var note := _add_label("Equipo lleno o sin Pokébolas", Vector2(88, 171), Vector2(210, 9), 6, Color("#f3d7d2"))
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+func _escape() -> void:
+	if not battle_over and wild_encounter:
+		_emit_result("escape")
+
+func _emit_result(action: String) -> void:
+	if emitted:
+		return
+	emitted = true
+	battle_finished.emit({"action": action, "player_hp": player_hp, "opponent_hp": opponent_hp})
+
+func _update_hud() -> void:
+	if not is_instance_valid(player_bar) or not is_instance_valid(opponent_bar):
+		return
+	player_bar.size.x = 110.0 * clampf(float(player_hp) / float(player_max_hp), 0.0, 1.0)
+	opponent_bar.size.x = 110.0 * clampf(float(opponent_hp) / float(opponent_max_hp), 0.0, 1.0)
+	player_hp_text.text = "PS %d / %d" % [player_hp, player_max_hp]
+	opponent_hp_text.text = "PS %d / %d" % [opponent_hp, opponent_max_hp]
+	if is_instance_valid(message_label):
+		message_label.text = message
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Color("#192a35"), true)
+	if arena_texture:
+		draw_texture_rect(arena_texture, Rect2(Vector2.ZERO, VIEW_SIZE), false, Color(1, 1, 1, 0.58))
+	draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Color("#152333", 0.3), true)
+	draw_rect(Rect2(0, 132, VIEW_SIZE.x, 48), Color("#101b2b", 0.28), true)
+	_draw_flat_ellipse(Vector2(player_position.x, player_position.y + 14), Vector2(16, 4), Color(0, 0, 0, 0.35))
+	_draw_flat_ellipse(Vector2(opponent_position.x, opponent_position.y + 15), Vector2(18, 5), Color(0, 0, 0, 0.38))
+	for shot in shots:
+		var pos: Vector2 = shot["position"]
+		var color: Color = shot["color"]
+		var direction: Vector2 = shot["direction"]
+		var radius: float = float(shot["radius"])
+		draw_line(pos - direction * 7.0, pos, Color(color, 0.48), radius * 1.2, true)
+		draw_circle(pos, radius, color)
+		if shot["side"] == "player":
+			draw_circle(pos, radius * 0.42, Color.WHITE)
+	if invulnerable_timer > 0.0:
+		draw_circle(player_position, 20.0, Color(0.45, 0.85, 1.0, 0.18))
+
+func _draw_flat_ellipse(center: Vector2, radii: Vector2, color: Color) -> void:
+	var points := PackedVector2Array()
+	for i in range(17):
+		var angle := TAU * float(i) / 16.0
+		points.append(center + Vector2(cos(angle) * radii.x, sin(angle) * radii.y))
+	draw_colored_polygon(points, color)
