@@ -10,6 +10,7 @@ const VIEW_SIZE := Vector2(320, 180)
 const WORLD_RECT := Rect2(8, 24, 304, 144)
 const PLAYER_SPEED := 72.0
 const SAVE_PATH := "user://profesor_dc_save.cfg"
+const SAVE_VERSION := 2
 const TOTAL_MAIN_MISSIONS := 42
 const PIKACHU_SECRET_CODE := "123"
 const LEGENDARY_SECRET_CODE := "007"
@@ -426,6 +427,7 @@ func _save_game() -> void:
 	if selected_character.is_empty() or team.is_empty():
 		return
 	var cfg := ConfigFile.new()
+	cfg.set_value("game", "save_version", SAVE_VERSION)
 	cfg.set_value("game", "selected_character", selected_character)
 	cfg.set_value("game", "starter", starter)
 	cfg.set_value("game", "zone_index", zone_index)
@@ -458,7 +460,10 @@ func _load_game() -> bool:
 	zone_index = clampi(int(cfg.get_value("game", "zone_index", 0)), 0, ZONES.size() - 1)
 	current_zone = ZONES[zone_index]
 	unlocked_zones = clampi(int(cfg.get_value("game", "unlocked_zones", 1)), 1, ZONES.size())
-	player_position = cfg.get_value("game", "player_position", Vector2(150, 108))
+	var saved_position: Variant = cfg.get_value("game", "player_position", Vector2(150, 108))
+	player_position = saved_position if saved_position is Vector2 else Vector2(150, 108)
+	player_position.x = clampf(player_position.x, WORLD_RECT.position.x + 7.0, WORLD_RECT.end.x - 7.0)
+	player_position.y = clampf(player_position.y, WORLD_RECT.position.y + 8.0, WORLD_RECT.end.y - 10.0)
 	active_index = int(cfg.get_value("game", "active_index", 0))
 	team.clear()
 	var saved_team: Variant = cfg.get_value("game", "team", [])
@@ -476,16 +481,36 @@ func _load_game() -> bool:
 	legendary_secret_unlocked = bool(cfg.get_value("game", "legendary_secret_unlocked", false))
 	battle_wins = maxi(0, int(cfg.get_value("game", "battle_wins", 0)))
 	active_index = clampi(active_index, 0, team.size() - 1)
-	inventory = cfg.get_value("game", "inventory", {"Pociones": 3, "Pokébolas": 5, "Monedas": 0})
+	var saved_inventory: Variant = cfg.get_value("game", "inventory", {})
+	inventory = {"Pociones": 3, "Pokébolas": 5, "Monedas": 0}
+	if saved_inventory is Dictionary:
+		for item_name in inventory:
+			inventory[item_name] = maxi(0, int(saved_inventory.get(item_name, inventory[item_name])))
 	seen_creatures = _to_string_array(cfg.get_value("game", "seen_creatures", [starter]))
 	caught_creatures = _to_string_array(cfg.get_value("game", "caught_creatures", [starter]))
 	completed_mission_ids = _to_int_array(cfg.get_value("game", "completed_mission_ids", []))
 	beaten_rivals = _to_string_array(cfg.get_value("game", "beaten_rivals", []))
 	collected_zone_items = _to_int_array(cfg.get_value("game", "collected_zone_items", []))
 	postgame_unlocked = bool(cfg.get_value("game", "postgame_unlocked", false))
-	legendary_defeated = bool(cfg.get_value("game", "legendary_defeated", false))
-	defeated_legendaries = _to_string_array(cfg.get_value("game", "defeated_legendaries", []))
+	if not postgame_unlocked and beaten_rivals.has("Equipo Sombra"):
+		postgame_unlocked = true
+	defeated_legendaries = _normalize_defeated_legendaries(cfg.get_value("game", "defeated_legendaries", []))
+	legendary_defeated = defeated_legendaries.size() >= HIDDEN_LEGENDARY_SITES.size()
+	if int(cfg.get_value("game", "save_version", 1)) < SAVE_VERSION:
+		_save_game()
 	return true
+
+func _normalize_defeated_legendaries(value: Variant) -> Array[String]:
+	var normalized: Array[String] = []
+	if not value is Array:
+		return normalized
+	for item in value:
+		var candidate := str(item)
+		for site in HIDDEN_LEGENDARY_SITES.values():
+			if candidate == str(site["name"]) and not normalized.has(candidate):
+				normalized.append(candidate)
+				break
+	return normalized
 
 func _to_string_array(value: Variant) -> Array[String]:
 	var result: Array[String] = []

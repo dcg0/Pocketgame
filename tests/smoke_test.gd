@@ -52,6 +52,8 @@ func _run() -> void:
 		_check(main_text.contains("\"name\": \"%s\"" % legendary_name), "Falta santuario legendario: %s" % legendary_name)
 	_check(main_text.contains("var defeated_legendaries: Array[String]"), "Falta el registro individual de legendarios")
 	_check(main_text.contains("var postgame_unlocked := false") and main_text.contains("var legendary_defeated := false"), "Faltan estados de postgame")
+	_check(main_text.contains("const SAVE_VERSION := 2"), "Falta la versión de guardado")
+	_check(main_text.contains("func _normalize_defeated_legendaries"), "Falta la migración segura de legendarios")
 
 	_check(arena_text.contains("draw_rect(Rect2(0, 140, VIEW_SIZE.x, 40)"), "La arena no reserva la franja inferior")
 	_check(arena_text.contains("Vector2(88, 144)") and arena_text.contains("Vector2(162, 144)") and arena_text.contains("Vector2(236, 144)"), "Los ataques no están en la franja inferior")
