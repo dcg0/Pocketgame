@@ -33,8 +33,8 @@ La aventura incluye selección de protagonista, prólogo ilustrado, diez zonas, 
 
 **Exploración del mapa**
 
-![Captura del mapa remasterizado](previews/remaster-mapa-nuevo.png)
+![Preview del mundo remasterizado](previews/preview-mundo-remaster.png)
 
 **Combate en la arena**
 
-![Captura de la arena de acción](previews/remaster-arena.png)
+![Preview de batalla remasterizada](previews/preview-batalla-remaster.png)
