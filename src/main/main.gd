@@ -12,6 +12,8 @@ const PLAYER_SPEED := 72.0
 const SAVE_PATH := "user://profesor_dc_save.cfg"
 const TOTAL_MAIN_MISSIONS := 40
 const PIKACHU_SECRET_CODE := "angelin cara de calcetin"
+const LEGENDARY_SECRET_CODE := "007"
+const SECRET_CREATURE_NAMES := ["Mew", "Mewtwo"]
 const CREATURE_DB = preload("res://src/combat/creature_catalog.gd")
 const ZONES := [
 	"Pueblo Raíz", "Ruta 1", "Bosque Verde", "Claro del Bosque", "Arroyo Claro",
@@ -86,6 +88,8 @@ var enemy_level := 3
 var active_index := 0
 var team: Array[Dictionary] = []
 var pikachu_unlocked := false
+var legendary_secret_unlocked := false
+var battle_wins := 0
 var professor_code_input: LineEdit
 var professor_code_feedback: Label
 var inventory := {"Pociones": 3, "Pokébolas": 5, "Monedas": 0}
@@ -349,6 +353,8 @@ func _begin_adventure() -> void:
 	active_index = 0
 	team.clear()
 	pikachu_unlocked = false
+	legendary_secret_unlocked = false
+	battle_wins = 0
 	seen_creatures.clear()
 	caught_creatures.clear()
 	completed_mission_ids.clear()
@@ -398,6 +404,9 @@ func _make_creature_with_sprite(name: String, element: String, attack_one: Strin
 	}
 	if sprite_index >= 0:
 		result["sprite_index"] = sprite_index
+	var custom_sprite_path := CREATURE_DB.sprite_path_for_name(name)
+	if not custom_sprite_path.is_empty():
+		result["sprite_path"] = custom_sprite_path
 	return result
 
 func _save_game() -> void:
@@ -412,6 +421,8 @@ func _save_game() -> void:
 	cfg.set_value("game", "active_index", active_index)
 	cfg.set_value("game", "team", team)
 	cfg.set_value("game", "pikachu_unlocked", pikachu_unlocked)
+	cfg.set_value("game", "legendary_secret_unlocked", legendary_secret_unlocked)
+	cfg.set_value("game", "battle_wins", battle_wins)
 	cfg.set_value("game", "inventory", inventory)
 	cfg.set_value("game", "seen_creatures", seen_creatures)
 	cfg.set_value("game", "caught_creatures", caught_creatures)
@@ -438,10 +449,16 @@ func _load_game() -> bool:
 	if saved_team is Array:
 		for creature in saved_team:
 			if creature is Dictionary:
-				team.append(creature.duplicate(true))
+				var loaded_creature: Dictionary = creature.duplicate(true)
+				var custom_sprite_path := CREATURE_DB.sprite_path_for_name(str(loaded_creature.get("name", "")))
+				if not custom_sprite_path.is_empty():
+					loaded_creature["sprite_path"] = custom_sprite_path
+				team.append(loaded_creature)
 	if team.is_empty():
 		return false
 	pikachu_unlocked = bool(cfg.get_value("game", "pikachu_unlocked", false))
+	legendary_secret_unlocked = bool(cfg.get_value("game", "legendary_secret_unlocked", false))
+	battle_wins = maxi(0, int(cfg.get_value("game", "battle_wins", 0)))
 	active_index = clampi(active_index, 0, team.size() - 1)
 	inventory = cfg.get_value("game", "inventory", {"Pociones": 3, "Pokébolas": 5, "Monedas": 0})
 	seen_creatures = _to_string_array(cfg.get_value("game", "seen_creatures", [starter]))
@@ -811,14 +828,10 @@ func _interact_with_npc(id: String) -> void:
 	_update_world_hud()
 
 func _ask_professor_about_secret() -> void:
-	if _team_contains("Pikachu"):
-		_show_world("Profesor DC: Pikachu ya te acompaña. Puedes seleccionarlo en el menú Equipo.")
-	elif not pikachu_unlocked:
-		_show_professor_code_entry()
-	elif team.size() < 6:
-		_add_pikachu_to_team()
-	else:
-		_show_pikachu_swap_menu()
+	if legendary_secret_unlocked and not _secret_creatures_not_in_team().is_empty():
+		_show_legendary_swap_menu()
+		return
+	_show_professor_code_entry()
 
 func _show_professor_code_entry() -> void:
 	phase = "professor_code"
@@ -827,42 +840,109 @@ func _show_professor_code_entry() -> void:
 	bg.color = Color("#172638")
 	bg.size = VIEW_SIZE
 	ui_parent.add_child(bg)
-	_label("SECRETO DEL PROFESOR", Vector2(0, 12), Vector2(320, 22), 14, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label("El Profesor sonríe: «Si recuerdas la clave,\nescribe el código secreto y habrá una sorpresa».", Vector2(20, 42), Vector2(280, 31), 8, Color("#d9e6e8"))
+	_label("PROFESOR DC", Vector2(0, 12), Vector2(320, 22), 14, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("El Profesor te escucha en silencio.\nEscribe una respuesta o vuelve cuando quieras.", Vector2(20, 42), Vector2(280, 31), 8, Color("#d9e6e8"))
 	professor_code_input = LineEdit.new()
 	professor_code_input.position = Vector2(30, 80)
 	professor_code_input.size = Vector2(260, 23)
-	professor_code_input.placeholder_text = "Código secreto"
+	professor_code_input.placeholder_text = "Escribe aquí"
 	professor_code_input.virtual_keyboard_enabled = true
 	professor_code_input.clear_button_enabled = true
 	professor_code_input.add_theme_font_size_override("font_size", 9)
 	ui_parent.add_child(professor_code_input)
 	professor_code_feedback = _label("", Vector2(18, 105), Vector2(284, 15), 7, Color("#ffb6a8"))
 	professor_code_feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_button("Canjear", Vector2(66, 130), Vector2(88, 22), _redeem_pikachu_code, 8)
-	_button("Cancelar", Vector2(166, 130), Vector2(88, 22), _return_to_world, 8)
-	_label("El código no distingue mayúsculas.", Vector2(12, 160), Vector2(296, 12), 6, Color("#b6c5ce")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	professor_code_input.text_submitted.connect(func(_submitted: String) -> void: _redeem_pikachu_code())
+	_button("Enviar", Vector2(66, 130), Vector2(88, 22), _redeem_professor_code, 8)
+	_button("Volver", Vector2(166, 130), Vector2(88, 22), _return_to_world, 8)
+	_label("Puedes retirarte y regresar más tarde.", Vector2(12, 160), Vector2(296, 12), 6, Color("#b6c5ce")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	professor_code_input.text_submitted.connect(func(_submitted: String) -> void: _redeem_professor_code())
 	professor_code_input.grab_focus()
 
-func _redeem_pikachu_code() -> void:
+func _redeem_professor_code() -> void:
 	if not is_instance_valid(professor_code_input):
 		return
 	var submitted := professor_code_input.text.strip_edges().to_lower()
 	while submitted.contains("  "):
 		submitted = submitted.replace("  ", " ")
-	if submitted != PIKACHU_SECRET_CODE:
-		professor_code_feedback.text = "Ese no es el código. Inténtalo otra vez."
-		professor_code_input.grab_focus()
+	if submitted == PIKACHU_SECRET_CODE:
+		pikachu_unlocked = true
+		if not seen_creatures.has("Pikachu"):
+			seen_creatures.append("Pikachu")
+		_save_game()
+		if _team_contains("Pikachu"):
+			_show_world("Pikachu ya forma parte de tu equipo.")
+		elif team.size() < 6:
+			_add_pikachu_to_team()
+		else:
+			_show_pikachu_swap_menu()
 		return
-	pikachu_unlocked = true
-	if not seen_creatures.has("Pikachu"):
-		seen_creatures.append("Pikachu")
+	if submitted == LEGENDARY_SECRET_CODE and battle_wins >= 20:
+		_unlock_secret_creatures()
+		return
+	professor_code_feedback.text = "El Profesor no puede validar la respuesta. Puedes volver a intentarlo."
+	professor_code_input.grab_focus()
+
+func _unlock_secret_creatures() -> void:
+	legendary_secret_unlocked = true
+	for creature_name in SECRET_CREATURE_NAMES:
+		if not seen_creatures.has(creature_name):
+			seen_creatures.append(creature_name)
+	var missing := _secret_creatures_not_in_team()
+	while team.size() < 6 and not missing.is_empty():
+		var creature_name: String = missing.pop_front()
+		var creature := _make_secret_creature(creature_name)
+		team.append(creature)
+		_mark_captured_seen(creature_name)
 	_save_game()
-	if team.size() < 6:
-		_add_pikachu_to_team()
+	if not _secret_creatures_not_in_team().is_empty():
+		_show_legendary_swap_menu()
 	else:
-		_show_world("¡Código correcto! Pikachu está desbloqueado. Vuelve a hablar con el Profesor para elegir un cambio de equipo.")
+		_show_world("Mew, aliado de Ailen, y Mewtwo, aliado de Adrián, ya forman parte de tu equipo.")
+
+func _secret_creatures_not_in_team() -> Array[String]:
+	var missing: Array[String] = []
+	for creature_name in SECRET_CREATURE_NAMES:
+		if not _team_contains(creature_name):
+			missing.append(creature_name)
+	return missing
+
+func _make_secret_creature(creature_name: String) -> Dictionary:
+	if creature_name == "Mew":
+		return _make_creature_with_sprite("Mew", "Psíquico", "Eco mental", "Esfera psíquica", 14, -1)
+	return _make_creature_with_sprite("Mewtwo", "Psíquico", "Pulso psíquico", "Onda mental", 15, -1)
+
+func _show_legendary_swap_menu() -> void:
+	var missing := _secret_creatures_not_in_team()
+	if missing.is_empty():
+		_show_world("Mew y Mewtwo ya forman parte de tu equipo.")
+		return
+	phase = "legendary_swap"
+	_clear_ui()
+	var bg := ColorRect.new()
+	bg.color = Color("#152236")
+	bg.size = VIEW_SIZE
+	ui_parent.add_child(bg)
+	_label("EQUIPO COMPLETO", Vector2(0, 7), Vector2(320, 18), 13, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("Elige a quién cambiar por %s:" % missing[0], Vector2(15, 25), Vector2(290, 14), 7, Color("#d9e6e8"))
+	for i in range(team.size()):
+		var member: Dictionary = team[i]
+		var row := "%s · Nv.%d · %d/%d PS" % [member.get("name", "Criatura"), member.get("level", 1), member.get("hp", 0), member.get("max_hp", 1)]
+		_button(row, Vector2(17, 41 + i * 17), Vector2(286, 15), Callable(self, "_replace_with_secret_creature").bind(i), 6)
+	_button("Cancelar", Vector2(104, 151), Vector2(112, 19), _return_to_world, 7)
+
+func _replace_with_secret_creature(index: int) -> void:
+	var missing := _secret_creatures_not_in_team()
+	if not legendary_secret_unlocked or missing.is_empty() or index < 0 or index >= team.size():
+		return
+	var incoming_name: String = missing[0]
+	team[index] = _make_secret_creature(incoming_name)
+	active_index = index
+	_mark_captured_seen(incoming_name)
+	_save_game()
+	if _secret_creatures_not_in_team().is_empty():
+		_show_world("Mew y Mewtwo ya forman parte de tu equipo.")
+	else:
+		_show_legendary_swap_menu()
 
 func _team_contains(creature_name: String) -> bool:
 	for member in team:
@@ -948,13 +1028,13 @@ func _start_wild_encounter() -> void:
 	for record in creature_records:
 		if str(record.get("name", "")) == "Pikachu" and not pikachu_unlocked:
 			continue
-		if str(record["habitat"]) == habitat and str(record["rarity"]) != "legendaria":
+		if str(record["habitat"]) == habitat and str(record["rarity"]) != "legendaria" and str(record["rarity"]) != "inicial":
 			candidates.append(record)
 	if candidates.is_empty():
 		for record in creature_records:
 			if str(record.get("name", "")) == "Pikachu" and not pikachu_unlocked:
 				continue
-			if str(record["rarity"]) != "legendaria":
+			if str(record["rarity"]) != "legendaria" and str(record["rarity"]) != "inicial":
 				candidates.append(record)
 	enemy_profile = candidates[rng.randi_range(0, candidates.size() - 1)].duplicate(true)
 	if not seen_creatures.has(str(enemy_profile["name"])):
@@ -1015,8 +1095,9 @@ func _on_action_battle_finished(result: Dictionary) -> void:
 			_complete_zone_event("capture")
 			_complete_mission(3)
 			_save_game()
-			_show_world("¡Capturaste a %s! Se unió a tu equipo." % name)
+			_show_world("¡Capturaste a %s! Se unió al equipo y quedó registrada en la Pokédex." % name)
 		"win":
+			battle_wins += 1
 			if encounter_kind == "wild":
 				inventory["Monedas"] += 5 + enemy_level
 				var active: Dictionary = team[active_index]
@@ -1172,6 +1253,19 @@ func _buy_ball() -> void:
 		_save_game()
 	_show_shop()
 
+func _pokedex_sprite_path(creature_name: String) -> String:
+	var custom_path := CREATURE_DB.sprite_path_for_name(creature_name)
+	if not custom_path.is_empty():
+		return custom_path
+	for record in creature_records:
+		if str(record.get("name", "")) != creature_name:
+			continue
+		var explicit_path := str(record.get("sprite_path", ""))
+		if not explicit_path.is_empty():
+			return explicit_path
+		return CREATURE_DB.sprite_path_for_index(int(record.get("sprite_index", -1)))
+	return ""
+
 func _show_pokedex() -> void:
 	phase = "menu"
 	_clear_ui()
@@ -1190,9 +1284,21 @@ func _show_pokedex() -> void:
 		var seen := seen_creatures.has(name) or caught_creatures.has(name)
 		var caught := caught_creatures.has(name)
 		var mark := "✓" if caught else "◉" if seen else "—"
-		var x := 22.0 if (i - start) < 4 else 166.0
+		var column_x := 6.0 if (i - start) < 4 else 160.0
+		var label_x := column_x + 18.0
 		var y := 38.0 + float((i - start) % 4) * 19.0
-		_label("%s  %s" % [mark, name if seen else "????????"], Vector2(x, y), Vector2(140, 15), 8, Color("#d9e6e8") if seen else Color("#87939d"))
+		if seen:
+			var sprite_path := _pokedex_sprite_path(name)
+			if not sprite_path.is_empty() and ResourceLoader.exists(sprite_path):
+				var icon := TextureRect.new()
+				icon.texture = load(sprite_path) as Texture2D
+				icon.position = Vector2(column_x, y - 1.0)
+				icon.size = Vector2(16, 16)
+				icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				ui_parent.add_child(icon)
+		_label("%s  %s" % [mark, name if seen else "????????"], Vector2(label_x, y), Vector2(136, 15), 8, Color("#d9e6e8") if seen else Color("#87939d"))
 	_button("‹", Vector2(104, 123), Vector2(35, 19), Callable(self, "_change_dex_page").bind(-1), 9)
 	_label("%d / %d" % [dex_page + 1, page_count], Vector2(142, 125), Vector2(39, 14), 7).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_button("›", Vector2(182, 123), Vector2(35, 19), Callable(self, "_change_dex_page").bind(1), 9)

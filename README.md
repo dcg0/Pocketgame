@@ -11,9 +11,11 @@ Juego de exploración y acción desarrollado con Godot 4.4. Elige a Adrián, Án
 | Hablar, recoger o interactuar en el mapa | `E` o `Enter` | Botón **Interactuar** |
 | Mochila / Pokédex / equipo / pausa | `I` / `P` / `Tab` / `Esc` | Botones visibles |
 
-En la arena, los Pokémon se muestran a escala pequeña y el D-pad y los tres ataques se mantienen en una banda fija de 40 píxeles al pie de la pantalla, fuera del campo de combate. Los tres proyectiles tienen color, velocidad, daño y alcance propios. El rival dispara de vuelta: muévete para evitar sus proyectiles. Tras vencer un encuentro salvaje puedes capturar la criatura con una Pokébola o dejarla ir.
+En la arena, los Pokémon se muestran a escala pequeña y el D-pad y los tres ataques se mantienen en una banda fija de 40 píxeles al pie de la pantalla, fuera del campo de combate. Cada botón muestra un movimiento del Pokémon y sus proyectiles usan el color de su tipo (también los del rival); el daño es más bajo para dar tiempo a esquivar y prolongar los combates. Tras vencer un encuentro salvaje puedes usar una Pokébola para añadir la criatura al equipo: queda registrada con su sprite y marca de captura en la Pokédex. Si no tienes espacio o Pokébolas, puedes dejarla ir.
 
 Para desbloquear a Pikachu, vuelve a Pueblo Raíz por las salidas del oeste y habla con el Profesor DC. Introduce exactamente `angelin cara de calcetin` en el campo del código secreto. Si tu equipo ya tiene seis criaturas, podrás elegir cuál cambiar por Pikachu. El desbloqueo se guarda automáticamente en el dispositivo del jugador.
+
+Tras ganar 20 batallas, puedes volver con el Profesor y probar el código especial para desbloquear a Mew y Mewtwo. La clave no aparece en los textos del juego; una entrada incorrecta no bloquea el intento y puedes retirarte y volver a probar cuando quieras. Si el equipo está lleno, el juego ofrece elegir a quién sustituir. Las imágenes personalizadas de Llampi, Florita, Burbuja, Mew y Mewtwo están integradas en el proyecto.
 
 ## Ejecutar
 
@@ -27,7 +29,7 @@ La aventura incluye selección de protagonista, prólogo ilustrado, diez zonas, 
 
 **Exploración del mapa**
 
-![Captura del mapa remasterizado](previews/remaster-mapa.png)
+![Captura del mapa remasterizado](previews/remaster-mapa-nuevo.png)
 
 **Combate en la arena**
 

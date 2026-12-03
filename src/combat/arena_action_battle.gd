@@ -8,9 +8,9 @@ const SPRITE_SHEET := preload("res://assets/graphics/creatures/sprites_runtime.p
 const CREATURE_DB = preload("res://src/combat/creature_catalog.gd")
 const TYPE_GROUPS := {"Planta": 0, "Agua": 1, "Fuego": 2, "Eléctrico": 3}
 const SHOT_SPECS := [
-	{"name": "CORTO", "range": 96.0, "speed": 260.0, "damage": 15, "cooldown": 0.28, "radius": 3.4, "color": Color("#ffb347")},
-	{"name": "MEDIO", "range": 176.0, "speed": 195.0, "damage": 11, "cooldown": 0.42, "radius": 3.0, "color": Color("#46e0d2")},
-	{"name": "LARGO", "range": 288.0, "speed": 145.0, "damage": 17, "cooldown": 0.72, "radius": 2.7, "color": Color("#c28cff")}
+	{"name": "CORTO", "range": 96.0, "speed": 260.0, "damage": 6, "cooldown": 0.28, "radius": 3.4, "color": Color("#ffb347")},
+	{"name": "MEDIO", "range": 176.0, "speed": 195.0, "damage": 5, "cooldown": 0.42, "radius": 3.0, "color": Color("#46e0d2")},
+	{"name": "LARGO", "range": 288.0, "speed": 145.0, "damage": 7, "cooldown": 0.72, "radius": 2.7, "color": Color("#c28cff")}
 ]
 
 var creature: Dictionary = {}
@@ -82,8 +82,12 @@ func _build_fighters() -> void:
 
 func _configure_fighter_sprite(sprite: Sprite2D, profile: Dictionary, opponent_side: bool) -> void:
 	var sprite_index := int(profile.get("sprite_index", -1))
-	var sprite_path := CREATURE_DB.sprite_path_for_index(sprite_index)
-	if not sprite_path.is_empty():
+	var sprite_path := str(profile.get("sprite_path", ""))
+	if sprite_path.is_empty():
+		sprite_path = CREATURE_DB.sprite_path_for_name(str(profile.get("name", "")))
+	if sprite_path.is_empty():
+		sprite_path = CREATURE_DB.sprite_path_for_index(sprite_index)
+	if not sprite_path.is_empty() and ResourceLoader.exists(sprite_path):
 		var individual_texture := load(sprite_path) as Texture2D
 		if individual_texture:
 			sprite.texture = individual_texture
@@ -128,9 +132,9 @@ func _build_hud() -> void:
 	_add_label("ESQUIVA  ·  ATAQUES Y DIRECCIONES ABAJO", Vector2(72, 36), Vector2(239, 11), 6, Color("#fff1cb"))
 
 	_build_dpad()
-	var short_button := _attack_button("1  CORTO\n96 px", Vector2(88, 144), SHOT_SPECS[0]["color"], 0)
-	var medium_button := _attack_button("2  MEDIO\n176 px", Vector2(162, 144), SHOT_SPECS[1]["color"], 1)
-	var long_button := _attack_button("3  LARGO\n288 px", Vector2(236, 144), SHOT_SPECS[2]["color"], 2)
+	var short_button := _attack_button(_attack_button_text(0), Vector2(88, 144), _projectile_color_for(creature, 0), 0)
+	var medium_button := _attack_button(_attack_button_text(1), Vector2(162, 144), _projectile_color_for(creature, 1), 1)
+	var long_button := _attack_button(_attack_button_text(2), Vector2(236, 144), _projectile_color_for(creature, 2), 2)
 	combat_controls.append(short_button)
 	combat_controls.append(medium_button)
 	combat_controls.append(long_button)
@@ -163,6 +167,28 @@ func _attack_button(text: String, pos: Vector2, color: Color, index: int) -> But
 	button.add_theme_font_size_override("font_size", 7)
 	button.pressed.connect(Callable(self, "_fire_player_shot").bind(index))
 	return button
+
+func _move_profile_for(profile: Dictionary, index: int) -> Dictionary:
+	var attacks: Variant = profile.get("attacks", [])
+	if attacks is Array and not attacks.is_empty():
+		var candidate: Variant = attacks[posmod(index, attacks.size())]
+		if candidate is Dictionary:
+			return candidate
+	var spec: Dictionary = SHOT_SPECS[clampi(index, 0, SHOT_SPECS.size() - 1)]
+	return {"name": spec["name"], "type": profile.get("type", "Normal")}
+
+func _projectile_color_for(profile: Dictionary, index: int) -> Color:
+	var move: Dictionary = _move_profile_for(profile, index)
+	var element := str(move.get("type", profile.get("type", "Normal")))
+	return CombatRules.projectile_color_for_type(element, index)
+
+func _attack_button_text(index: int) -> String:
+	var spec: Dictionary = SHOT_SPECS[index]
+	var move: Dictionary = _move_profile_for(creature, index)
+	var move_name := str(move.get("name", spec["name"]))
+	if move_name.length() > 10:
+		move_name = move_name.substr(0, 9) + "…"
+	return "%d %s\n%d px" % [index + 1, move_name, int(spec["range"])]
 
 func _small_button(text: String, pos: Vector2, size: Vector2, color: Color) -> Button:
 	var button := Button.new()
@@ -264,16 +290,20 @@ func _fire_player_shot(index: int) -> void:
 	if battle_over or index < 0 or index >= SHOT_SPECS.size() or float(cooldowns[index]) > 0.0:
 		return
 	var spec: Dictionary = SHOT_SPECS[index]
+	var move: Dictionary = _move_profile_for(creature, index)
+	var move_name := str(move.get("name", spec["name"]))
+	var projectile_color := _projectile_color_for(creature, index)
 	var direction := player_position.direction_to(opponent_position)
 	if direction.length() < 0.01:
 		direction = Vector2.RIGHT
 	shots.append({
 		"side": "player", "position": player_position + direction * 14.0, "direction": direction,
 		"travel": 0.0, "range": spec["range"], "speed": spec["speed"], "damage": spec["damage"],
-		"radius": spec["radius"], "color": spec["color"], "trail": spec["color"]
+		"radius": spec["radius"], "color": projectile_color, "trail": projectile_color.lightened(0.18),
+		"move_name": move_name
 	})
 	cooldowns[index] = float(spec["cooldown"])
-	message = "%s: %d px de alcance." % [spec["name"], int(spec["range"])]
+	message = "%s usa %s · alcance %d px." % [creature.get("name", "Tu criatura"), move_name, int(spec["range"])]
 	if is_instance_valid(message_label):
 		message_label.text = message
 	queue_redraw()
@@ -284,10 +314,14 @@ func _fire_enemy_shot() -> void:
 	var direction := opponent_position.direction_to(player_position)
 	if direction.length() < 0.01:
 		direction = Vector2.LEFT
+	var enemy_move_index := posmod(int(floor(elapsed)), 3)
+	var enemy_move: Dictionary = _move_profile_for(opponent, enemy_move_index)
+	var enemy_color := _projectile_color_for(opponent, enemy_move_index)
 	shots.append({
 		"side": "enemy", "position": opponent_position + direction * 14.0, "direction": direction,
-		"travel": 0.0, "range": 260.0, "speed": 104.0, "damage": 5,
-		"radius": 3.0, "color": Color("#fa667d"), "trail": Color("#fa667d")
+		"travel": 0.0, "range": 260.0, "speed": 104.0, "damage": 3,
+		"radius": 3.0, "color": enemy_color, "trail": enemy_color.lightened(0.18),
+		"move_name": str(enemy_move.get("name", "Ataque rival"))
 	})
 
 func _update_shots(delta: float) -> void:
@@ -298,7 +332,7 @@ func _update_shots(delta: float) -> void:
 		shot["travel"] = float(shot["travel"]) + step_distance
 		if shot["side"] == "player" and shot["position"].distance_to(opponent_position) <= 13.0:
 			opponent_hp = maxi(0, opponent_hp - int(shot["damage"]))
-			message = "%s recibió %d de daño." % [opponent.get("name", "Rival"), shot["damage"]]
+			message = "%s recibió %d de daño con %s." % [opponent.get("name", "Rival"), shot["damage"], shot.get("move_name", "tu movimiento")]
 			shots.remove_at(i)
 			if opponent_hp <= 0:
 				shots.clear()
@@ -308,7 +342,7 @@ func _update_shots(delta: float) -> void:
 			player_hp = maxi(0, player_hp - int(shot["damage"]))
 			creature["hp"] = player_hp
 			invulnerable_timer = 0.58
-			message = "¡Impacto! Tu criatura perdió %d PS. Esquiva los disparos." % shot["damage"]
+			message = "%s usó %s: perdiste %d PS. ¡Esquiva!" % [opponent.get("name", "El rival"), shot.get("move_name", "un ataque"), shot["damage"]]
 			shots.remove_at(i)
 			if player_hp <= 0:
 				creature["hp"] = 0
@@ -337,9 +371,9 @@ func _on_opponent_defeated() -> void:
 func _show_capture_options() -> void:
 	var title := _add_label("¡Criatura derrotada!", Vector2(82, 126), Vector2(154, 16), 9, Color("#ffe29a"))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var capture := _small_button("Capturar", Vector2(105, 149), Vector2(91, 22), Color("#526447"))
+	var capture := _small_button("Pokébola", Vector2(105, 149), Vector2(91, 22), Color("#526447"))
 	capture.disabled = not capture_allowed
-	capture.tooltip_text = "Necesitas una Pokébola y espacio en el equipo." if not capture_allowed else "Registrar esta criatura en tu equipo."
+	capture.tooltip_text = "Necesitas una Pokébola y espacio en el equipo." if not capture_allowed else "Usar una Pokébola, añadirla al equipo y registrarla en la Pokédex."
 	capture.pressed.connect(func(): _emit_result("capture"))
 	var release := _small_button("Dejar ir", Vector2(203, 149), Vector2(82, 22), Color("#4a5261"))
 	release.pressed.connect(func(): _emit_result("win"))

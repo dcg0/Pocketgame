@@ -3,6 +3,7 @@ class_name CreatureCatalog
 
 ## Catálogo de la aventura y sprites recortados de las hojas entregadas.
 const SPRITE_DIRECTORY := "res://assets/graphics/creatures/pokemon/"
+const CUSTOM_SPRITE_DIRECTORY := "res://assets/graphics/creatures/custom/"
 const POKEMON_SPRITE_COUNT := 95
 const HABITATS := [
 	"Pueblo Raíz", "Ruta 1", "Bosque Verde", "Claro del Bosque", "Arroyo Claro",
@@ -36,6 +37,21 @@ static func all() -> Array[Dictionary]:
 		_record("Celebi", "Planta", "Bosque Verde", "legendaria", ["Semilla temporal", "Látigo en espiral"]),
 		_record("Moltres", "Fuego", "Cueva Roca", "legendaria", ["Llama gigante curva", "Pluma en abanico"])
 	]
+	var llampi_record := _record("Llampi", "Fuego", "Pueblo Raíz", "inicial", ["Chispa de Llampi", "Colmillo ardiente"])
+	llampi_record["sprite_path"] = sprite_path_for_name("Llampi")
+	records.append(llampi_record)
+	var florita_record := _record("Florita", "Planta", "Pueblo Raíz", "inicial", ["Látigo de Florita", "Semilla viva"])
+	florita_record["sprite_path"] = sprite_path_for_name("Florita")
+	records.append(florita_record)
+	var burbuja_record := _record("Burbuja", "Agua", "Pueblo Raíz", "inicial", ["Burbuja veloz", "Ola compañera"])
+	burbuja_record["sprite_path"] = sprite_path_for_name("Burbuja")
+	records.append(burbuja_record)
+	var mew_record := _record("Mew", "Psíquico", "Especial", "legendaria", ["Eco mental", "Esfera psíquica"])
+	mew_record["sprite_path"] = sprite_path_for_name("Mew")
+	records.append(mew_record)
+	var mewtwo_record := _record("Mewtwo", "Psíquico", "Especial", "legendaria", ["Pulso psíquico", "Onda mental"])
+	mewtwo_record["sprite_path"] = sprite_path_for_name("Mewtwo")
+	records.append(mewtwo_record)
 	for sprite_index in range(94):
 		var habitat: String = HABITATS[sprite_index % HABITATS.size()]
 		var element: String = EXTRA_TYPES[sprite_index % EXTRA_TYPES.size()]
@@ -54,7 +70,22 @@ static func enemies() -> Array[Dictionary]:
 		_enemy("Explorador Sombra", "Veneno", ["Gas ondulante", "Aguja arqueada"], 91),
 		_enemy("Capitán Sombra", "Oscuro", ["Cuchilla boomerang", "Espiral nocturna"], 92),
 		_enemy("Líder Sombra", "Caos", ["Tormenta en abanico", "Lanza curva"], 93)
-	]
+		]
+
+static func sprite_path_for_name(creature_name: String) -> String:
+	match creature_name:
+		"Llampi":
+			return CUSTOM_SPRITE_DIRECTORY + "llampi.png"
+		"Florita":
+			return CUSTOM_SPRITE_DIRECTORY + "florita.png"
+		"Burbuja":
+			return CUSTOM_SPRITE_DIRECTORY + "burbuja.png"
+		"Mew":
+			return CUSTOM_SPRITE_DIRECTORY + "mew.png"
+		"Mewtwo":
+			return CUSTOM_SPRITE_DIRECTORY + "mewtwo.png"
+		_:
+			return ""
 
 static func sprite_path_for_index(sprite_index: int) -> String:
 	if sprite_index < 0 or sprite_index >= POKEMON_SPRITE_COUNT:
