@@ -1,11 +1,17 @@
 extends RefCounted
 class_name CreatureCatalog
 
-## Catálogo inicial basado en los sprites entregados por DC.
-## Cada criatura tiene ataques visuales pensados para la arena amplia.
+## Catálogo de la aventura y sprites recortados de las hojas entregadas.
+const SPRITE_DIRECTORY := "res://assets/graphics/creatures/pokemon/"
+const POKEMON_SPRITE_COUNT := 95
+const HABITATS := [
+	"Pueblo Raíz", "Ruta 1", "Bosque Verde", "Claro del Bosque", "Arroyo Claro",
+	"Puente Viejo", "Ruinas Grises", "Ladera Roca", "Cueva Roca", "Cima del Cielo"
+]
+const EXTRA_TYPES := ["Normal", "Planta", "Agua", "Fuego", "Eléctrico", "Bicho", "Roca", "Fantasma"]
 
 static func all() -> Array[Dictionary]:
-	return [
+	var records: Array[Dictionary] = [
 		_record("Eevee", "Normal", "Pueblo Raíz", "comun", ["Placaje curvo", "Cola en arco"]),
 		_record("Clefairy", "Hada", "Pueblo Raíz", "rara", ["Onda lunar", "Estrella curva"]),
 		_record("Jigglypuff", "Normal", "Pueblo Raíz", "rara", ["Burbuja sonora", "Eco ondulado"]),
@@ -17,7 +23,7 @@ static func all() -> Array[Dictionary]:
 		_record("Oddish", "Planta", "Bosque Verde", "comun", ["Semilla arqueada", "Absorción ondulada"]),
 		_record("Poliwag", "Agua", "Arroyo Claro", "comun", ["Burbuja curva", "Chorro serpenteante"]),
 		_record("Poliwhirl", "Agua", "Arroyo Claro", "rara", ["Espiral de agua", "Pulso en arco"]),
-		_record("Pikachu", "Eléctrico", "Ruta 1", "rara", ["Chispa desviada", "Rayo en zigzag"]),
+		_record("Pikachu", "Eléctrico", "Ruta 1", "rara", ["Chispa desviada", "Rayo en zigzag"], 94),
 		_record("Magnemite", "Acero", "Puente Viejo", "rara", ["Imán orbital", "Rayo curvo"]),
 		_record("Gastly", "Fantasma", "Ruinas Grises", "rara", ["Sombra ondulada", "Niebla espiral"]),
 		_record("Haunter", "Fantasma", "Ruinas Grises", "muy rara", ["Garra en arco", "Orbe errante"]),
@@ -30,30 +36,52 @@ static func all() -> Array[Dictionary]:
 		_record("Celebi", "Planta", "Bosque Verde", "legendaria", ["Semilla temporal", "Látigo en espiral"]),
 		_record("Moltres", "Fuego", "Cueva Roca", "legendaria", ["Llama gigante curva", "Pluma en abanico"])
 	]
+	for sprite_index in range(94):
+		var habitat: String = HABITATS[sprite_index % HABITATS.size()]
+		var element: String = EXTRA_TYPES[sprite_index % EXTRA_TYPES.size()]
+		var rarity := "rara" if sprite_index % 11 == 0 else "comun"
+		var number := sprite_index + 1
+		records.append(_record(
+			"Pokémon %03d" % number, element, habitat, rarity,
+			["Proyectil de color %d" % (sprite_index % 3 + 1), "Ataque de arena %d" % number],
+			sprite_index
+		))
+	return records
 
 static func enemies() -> Array[Dictionary]:
 	return [
-		_enemy("Recluta Sombra", "Sombra", ["Orbe oscuro curvo", "Ráfaga diagonal"]),
-		_enemy("Explorador Sombra", "Veneno", ["Gas ondulante", "Aguja arqueada"]),
-		_enemy("Capitán Sombra", "Oscuro", ["Cuchilla boomerang", "Espiral nocturna"]),
-		_enemy("Líder Sombra", "Caos", ["Tormenta en abanico", "Lanza curva"])
+		_enemy("Recluta Sombra", "Sombra", ["Orbe oscuro curvo", "Ráfaga diagonal"], 90),
+		_enemy("Explorador Sombra", "Veneno", ["Gas ondulante", "Aguja arqueada"], 91),
+		_enemy("Capitán Sombra", "Oscuro", ["Cuchilla boomerang", "Espiral nocturna"], 92),
+		_enemy("Líder Sombra", "Caos", ["Tormenta en abanico", "Lanza curva"], 93)
 	]
 
-static func _record(name: String, type: String, habitat: String, rarity: String, attacks: Array[String]) -> Dictionary:
-	return {
+static func sprite_path_for_index(sprite_index: int) -> String:
+	if sprite_index < 0 or sprite_index >= POKEMON_SPRITE_COUNT:
+		return ""
+	return SPRITE_DIRECTORY + "pokemon_%03d.png" % (sprite_index + 1)
+
+static func _record(name: String, type: String, habitat: String, rarity: String, attacks: Array[String], sprite_index := -1) -> Dictionary:
+	var record := {
 		"name": name,
 		"type": type,
 		"habitat": habitat,
 		"rarity": rarity,
+		"sprite_index": sprite_index,
 		"attacks": [_attack(attacks[0], type, "medio"), _attack(attacks[1], type, "largo")]
 	}
+	if sprite_index >= 0:
+		record["sprite_path"] = sprite_path_for_index(sprite_index)
+	return record
 
-static func _enemy(name: String, type: String, attacks: Array[String]) -> Dictionary:
+static func _enemy(name: String, type: String, attacks: Array[String], sprite_index: int) -> Dictionary:
 	return {
 		"name": name,
 		"type": type,
 		"habitat": "misión",
 		"rarity": "enemigo",
+		"sprite_index": sprite_index,
+		"sprite_path": sprite_path_for_index(sprite_index),
 		"attacks": [_attack(attacks[0], type, "corto"), _attack(attacks[1], type, "medio")]
 	}
 

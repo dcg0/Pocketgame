@@ -11,6 +11,7 @@ const WORLD_RECT := Rect2(8, 24, 304, 144)
 const PLAYER_SPEED := 72.0
 const SAVE_PATH := "user://profesor_dc_save.cfg"
 const TOTAL_MAIN_MISSIONS := 40
+const PIKACHU_SECRET_CODE := "angelin cara de calcetin"
 const CREATURE_DB = preload("res://src/combat/creature_catalog.gd")
 const ZONES := [
 	"Pueblo Raíz", "Ruta 1", "Bosque Verde", "Claro del Bosque", "Arroyo Claro",
@@ -72,6 +73,9 @@ var enemy_max_hp := 1
 var enemy_level := 3
 var active_index := 0
 var team: Array[Dictionary] = []
+var pikachu_unlocked := false
+var professor_code_input: LineEdit
+var professor_code_feedback: Label
 var inventory := {"Pociones": 3, "Pokébolas": 5, "Monedas": 0}
 var seen_creatures: Array[String] = []
 var caught_creatures: Array[String] = []
@@ -127,7 +131,11 @@ func _process(delta: float) -> void:
 				return
 		if player_position.x >= WORLD_RECT.end.x - 8.0 and direction.x > 0.0:
 			_try_next_zone()
-	_update_world_hud()
+			return
+		if zone_index > 0 and player_position.x <= WORLD_RECT.position.x + 7.0 and direction.x < 0.0:
+			_try_previous_zone()
+			return
+		_update_world_hud()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -328,6 +336,7 @@ func _begin_adventure() -> void:
 	player_position = Vector2(150, 108)
 	active_index = 0
 	team.clear()
+	pikachu_unlocked = false
 	seen_creatures.clear()
 	caught_creatures.clear()
 	completed_mission_ids.clear()
@@ -364,14 +373,20 @@ func _starter_attacks(element: String) -> Array[String]:
 			return ["Burbuja veloz", "Ola compañera"]
 
 func _make_creature(name: String, element: String, attack_one: String, attack_two: String, level: int) -> Dictionary:
+	return _make_creature_with_sprite(name, element, attack_one, attack_two, level, -1)
+
+func _make_creature_with_sprite(name: String, element: String, attack_one: String, attack_two: String, level: int, sprite_index: int) -> Dictionary:
 	var max_hp := 22 + level * 3
-	return {
+	var result := {
 		"name": name, "type": element, "level": level, "hp": max_hp, "max_hp": max_hp,
 		"xp": 0, "attacks": [
 			{"name": attack_one, "type": element, "power": 7},
 			{"name": attack_two, "type": element, "power": 11}
 		]
 	}
+	if sprite_index >= 0:
+		result["sprite_index"] = sprite_index
+	return result
 
 func _save_game() -> void:
 	if selected_character.is_empty() or team.is_empty():
@@ -384,6 +399,7 @@ func _save_game() -> void:
 	cfg.set_value("game", "player_position", player_position)
 	cfg.set_value("game", "active_index", active_index)
 	cfg.set_value("game", "team", team)
+	cfg.set_value("game", "pikachu_unlocked", pikachu_unlocked)
 	cfg.set_value("game", "inventory", inventory)
 	cfg.set_value("game", "seen_creatures", seen_creatures)
 	cfg.set_value("game", "caught_creatures", caught_creatures)
@@ -413,6 +429,7 @@ func _load_game() -> bool:
 				team.append(creature.duplicate(true))
 	if team.is_empty():
 		return false
+	pikachu_unlocked = bool(cfg.get_value("game", "pikachu_unlocked", false))
 	active_index = clampi(active_index, 0, team.size() - 1)
 	inventory = cfg.get_value("game", "inventory", {"Pociones": 3, "Pokébolas": 5, "Monedas": 0})
 	seen_creatures = _to_string_array(cfg.get_value("game", "seen_creatures", [starter]))
@@ -500,6 +517,8 @@ func _build_world() -> void:
 		_add_npc("SombraFinal", "Equipo Sombra", Vector2(153, 77), Color("#6c4d7a"))
 	if zone_index < ZONES.size() - 1:
 		_label_world("SALIDA →", Vector2(274, 79), 7, Color("#fff4d3"))
+	if zone_index > 0:
+		_label_world("← PUEBLO", Vector2(4, 79), 7, Color("#fff4d3"))
 	var pickup_pos := _pickup_position()
 	if not collected_zone_items.has(zone_index):
 		var item := ColorRect.new()
@@ -665,6 +684,15 @@ func _try_next_zone() -> void:
 	_complete_zone_event("enter")
 	_show_world("Llegaste a %s. Explora la hierba y busca a los personajes." % ZONES[zone_index])
 
+func _try_previous_zone() -> void:
+	if zone_index <= 0:
+		return
+	zone_index -= 1
+	current_zone = ZONES[zone_index]
+	player_position = Vector2(WORLD_RECT.end.x - 18.0, 105)
+	encounter_counter = 0
+	_show_world("Volviste a %s. Sigue hacia el oeste para regresar al Profesor DC." % current_zone)
+
 func _set_message(text: String) -> void:
 	status_text = text
 	if is_instance_valid(message_label):
@@ -724,7 +752,7 @@ func _interact_with_npc(id: String) -> void:
 	match id:
 		"Profesor":
 			_complete_mission(2)
-			_set_message("Profesor DC: usa la hierba para encontrar criaturas; E sirve para hablar.")
+			_ask_professor_about_secret()
 		"Centro":
 			for creature in team:
 				creature["hp"] = creature["max_hp"]
@@ -753,6 +781,99 @@ func _interact_with_npc(id: String) -> void:
 				_set_message("Equipo Sombra bloquea la cima. Reúne seis criaturas y supera el reto de Adrián.")
 	_save_game()
 	_update_world_hud()
+
+func _ask_professor_about_secret() -> void:
+	if _team_contains("Pikachu"):
+		_show_world("Profesor DC: Pikachu ya te acompaña. Puedes seleccionarlo en el menú Equipo.")
+	elif not pikachu_unlocked:
+		_show_professor_code_entry()
+	elif team.size() < 6:
+		_add_pikachu_to_team()
+	else:
+		_show_pikachu_swap_menu()
+
+func _show_professor_code_entry() -> void:
+	phase = "professor_code"
+	_clear_ui()
+	var bg := ColorRect.new()
+	bg.color = Color("#172638")
+	bg.size = VIEW_SIZE
+	ui_parent.add_child(bg)
+	_label("SECRETO DEL PROFESOR", Vector2(0, 12), Vector2(320, 22), 14, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("El Profesor sonríe: «Si recuerdas la clave,\nescribe el código secreto y habrá una sorpresa».", Vector2(20, 42), Vector2(280, 31), 8, Color("#d9e6e8"))
+	professor_code_input = LineEdit.new()
+	professor_code_input.position = Vector2(30, 80)
+	professor_code_input.size = Vector2(260, 23)
+	professor_code_input.placeholder_text = "Código secreto"
+	professor_code_input.virtual_keyboard_enabled = true
+	professor_code_input.clear_button_enabled = true
+	professor_code_input.add_theme_font_size_override("font_size", 9)
+	ui_parent.add_child(professor_code_input)
+	professor_code_feedback = _label("", Vector2(18, 105), Vector2(284, 15), 7, Color("#ffb6a8"))
+	professor_code_feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_button("Canjear", Vector2(66, 130), Vector2(88, 22), _redeem_pikachu_code, 8)
+	_button("Cancelar", Vector2(166, 130), Vector2(88, 22), _return_to_world, 8)
+	_label("El código no distingue mayúsculas.", Vector2(12, 160), Vector2(296, 12), 6, Color("#b6c5ce")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	professor_code_input.text_submitted.connect(func(_submitted: String) -> void: _redeem_pikachu_code())
+	professor_code_input.grab_focus()
+
+func _redeem_pikachu_code() -> void:
+	if not is_instance_valid(professor_code_input):
+		return
+	var submitted := professor_code_input.text.strip_edges().to_lower()
+	while submitted.contains("  "):
+		submitted = submitted.replace("  ", " ")
+	if submitted != PIKACHU_SECRET_CODE:
+		professor_code_feedback.text = "Ese no es el código. Inténtalo otra vez."
+		professor_code_input.grab_focus()
+		return
+	pikachu_unlocked = true
+	if not seen_creatures.has("Pikachu"):
+		seen_creatures.append("Pikachu")
+	_save_game()
+	if team.size() < 6:
+		_add_pikachu_to_team()
+	else:
+		_show_world("¡Código correcto! Pikachu está desbloqueado. Vuelve a hablar con el Profesor para elegir un cambio de equipo.")
+
+func _team_contains(creature_name: String) -> bool:
+	for member in team:
+		if str(member.get("name", "")) == creature_name:
+			return true
+	return false
+
+func _add_pikachu_to_team() -> void:
+	if _team_contains("Pikachu") or team.size() >= 6:
+		return
+	team.append(_make_creature_with_sprite("Pikachu", "Eléctrico", "Impactrueno", "Ataque rápido", 8, 94))
+	_mark_captured_seen("Pikachu")
+	_save_game()
+	_show_world("¡Pikachu se unió a tu equipo! Puedes seleccionarlo desde Equipo.")
+
+func _show_pikachu_swap_menu() -> void:
+	phase = "pikachu_swap"
+	_clear_ui()
+	var bg := ColorRect.new()
+	bg.color = Color("#152236")
+	bg.size = VIEW_SIZE
+	ui_parent.add_child(bg)
+	_label("EQUIPO COMPLETO", Vector2(0, 7), Vector2(320, 18), 13, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("Elige a quién cambiar por Pikachu:", Vector2(15, 25), Vector2(290, 14), 7, Color("#d9e6e8"))
+	for i in range(team.size()):
+		var member: Dictionary = team[i]
+		var row := "%s · Nv.%d · %d/%d PS" % [member.get("name", "Criatura"), member.get("level", 1), member.get("hp", 0), member.get("max_hp", 1)]
+		_button(row, Vector2(17, 41 + i * 17), Vector2(286, 15), Callable(self, "_replace_with_pikachu").bind(i), 6)
+	_button("Cancelar", Vector2(104, 151), Vector2(112, 19), _return_to_world, 7)
+
+func _replace_with_pikachu(index: int) -> void:
+	if index < 0 or index >= team.size() or not pikachu_unlocked:
+		return
+	var replaced_name := str(team[index].get("name", "Criatura"))
+	team[index] = _make_creature_with_sprite("Pikachu", "Eléctrico", "Impactrueno", "Ataque rápido", 8, 94)
+	active_index = index
+	_mark_captured_seen("Pikachu")
+	_save_game()
+	_show_world("Pikachu se unió al equipo en lugar de %s. Ya puedes usarlo en las batallas." % replaced_name)
 
 func _collect_zone_item() -> void:
 	collected_zone_items.append(zone_index)
@@ -797,10 +918,14 @@ func _start_wild_encounter() -> void:
 	var habitat: String = ZONES[zone_index]
 	var candidates: Array[Dictionary] = []
 	for record in creature_records:
+		if str(record.get("name", "")) == "Pikachu" and not pikachu_unlocked:
+			continue
 		if str(record["habitat"]) == habitat and str(record["rarity"]) != "legendaria":
 			candidates.append(record)
 	if candidates.is_empty():
 		for record in creature_records:
+			if str(record.get("name", "")) == "Pikachu" and not pikachu_unlocked:
+				continue
 			if str(record["rarity"]) != "legendaria":
 				candidates.append(record)
 	enemy_profile = candidates[rng.randi_range(0, candidates.size() - 1)].duplicate(true)
@@ -856,7 +981,7 @@ func _on_action_battle_finished(result: Dictionary) -> void:
 				first_attack = str(attacks[0].get("name", first_attack))
 				second_attack = str(attacks[1].get("name", second_attack))
 			var name := str(enemy_profile.get("name", "Criatura"))
-			team.append(_make_creature(name, str(enemy_profile.get("type", "Normal")), first_attack, second_attack, enemy_level))
+			team.append(_make_creature_with_sprite(name, str(enemy_profile.get("type", "Normal")), first_attack, second_attack, enemy_level, int(enemy_profile.get("sprite_index", -1))))
 			_mark_captured_seen(name)
 			inventory["Monedas"] += 10
 			_complete_zone_event("capture")

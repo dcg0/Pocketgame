@@ -5,6 +5,7 @@ signal battle_finished(result: Dictionary)
 
 const VIEW_SIZE := Vector2(320, 180)
 const SPRITE_SHEET := preload("res://assets/graphics/creatures/sprites_runtime.png")
+const CREATURE_DB = preload("res://src/combat/creature_catalog.gd")
 const TYPE_GROUPS := {"Planta": 0, "Agua": 1, "Fuego": 2, "Eléctrico": 3}
 const SHOT_SPECS := [
 	{"name": "CORTO", "range": 96.0, "speed": 260.0, "damage": 15, "cooldown": 0.28, "radius": 3.4, "color": Color("#ffb347")},
@@ -65,28 +66,40 @@ func setup(player_data: Dictionary, opponent_data: Dictionary, opponent_level: i
 func _build_fighters() -> void:
 	player_sprite = Sprite2D.new()
 	player_sprite.name = "PlayerCreature"
-	player_sprite.texture = SPRITE_SHEET
-	player_sprite.hframes = 12
-	player_sprite.vframes = 8
-	player_sprite.frame_coords = Vector2i(_sprite_group(creature), 0)
-	player_sprite.scale = Vector2(2.15, 2.15)
 	player_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_configure_fighter_sprite(player_sprite, creature, false)
 	player_sprite.position = player_position
 	player_sprite.z_index = 3
 	add_child(player_sprite)
 
 	opponent_sprite = Sprite2D.new()
 	opponent_sprite.name = "OpponentCreature"
-	opponent_sprite.texture = SPRITE_SHEET
-	opponent_sprite.hframes = 12
-	opponent_sprite.vframes = 8
-	opponent_sprite.frame_coords = Vector2i(_sprite_group(opponent, true), 0)
-	opponent_sprite.scale = Vector2(2.35, 2.35)
-	opponent_sprite.flip_h = true
 	opponent_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_configure_fighter_sprite(opponent_sprite, opponent, true)
 	opponent_sprite.position = opponent_position
 	opponent_sprite.z_index = 3
 	add_child(opponent_sprite)
+
+func _configure_fighter_sprite(sprite: Sprite2D, profile: Dictionary, opponent_side: bool) -> void:
+	var sprite_index := int(profile.get("sprite_index", -1))
+	var sprite_path := CREATURE_DB.sprite_path_for_index(sprite_index)
+	if not sprite_path.is_empty():
+		var individual_texture := load(sprite_path) as Texture2D
+		if individual_texture:
+			sprite.texture = individual_texture
+			sprite.hframes = 1
+			sprite.vframes = 1
+			var texture_size := individual_texture.get_size()
+			var fit_scale := minf(26.0 / texture_size.x, 28.0 / texture_size.y)
+			sprite.scale = Vector2.ONE * fit_scale
+			sprite.flip_h = opponent_side
+			return
+	sprite.texture = SPRITE_SHEET
+	sprite.hframes = 12
+	sprite.vframes = 8
+	sprite.frame_coords = Vector2i(_sprite_group(profile, opponent_side), 0)
+	sprite.scale = Vector2(0.82, 0.82)
+	sprite.flip_h = opponent_side
 
 func _sprite_group(profile: Dictionary, opponent_side := false) -> int:
 	var element := str(profile.get("type", "Normal"))
@@ -111,13 +124,13 @@ func _build_hud() -> void:
 	opponent_bar = _add_bar(Vector2(200, 16), 112, Color("#edc35d"))
 	player_hp_text = _add_label("", Vector2(8, 23), Vector2(112, 10), 6, Color("#edf3ef"))
 	opponent_hp_text = _add_label("", Vector2(200, 23), Vector2(112, 10), 6, Color("#edf3ef"))
-	message_label = _add_label(message, Vector2(74, 106), Vector2(235, 19), 7, Color("#ffffff"))
-	_add_label("ARENA  ·  MOVER: FLECHAS/WASD  ·  DISPARAR: 1 / 2 / 3", Vector2(72, 36), Vector2(239, 11), 6, Color("#fff1cb"))
+	message_label = _add_label(message, Vector2(58, 112), Vector2(254, 23), 7, Color("#ffffff"))
+	_add_label("ESQUIVA  ·  ATAQUES Y DIRECCIONES ABAJO", Vector2(72, 36), Vector2(239, 11), 6, Color("#fff1cb"))
 
 	_build_dpad()
-	var short_button := _attack_button("1  CORTO\n96 px", Vector2(119, 145), SHOT_SPECS[0]["color"], 0)
-	var medium_button := _attack_button("2  MEDIO\n176 px", Vector2(185, 145), SHOT_SPECS[1]["color"], 1)
-	var long_button := _attack_button("3  LARGO\n288 px", Vector2(251, 145), SHOT_SPECS[2]["color"], 2)
+	var short_button := _attack_button("1  CORTO\n96 px", Vector2(88, 144), SHOT_SPECS[0]["color"], 0)
+	var medium_button := _attack_button("2  MEDIO\n176 px", Vector2(162, 144), SHOT_SPECS[1]["color"], 1)
+	var long_button := _attack_button("3  LARGO\n288 px", Vector2(236, 144), SHOT_SPECS[2]["color"], 2)
 	combat_controls.append(short_button)
 	combat_controls.append(medium_button)
 	combat_controls.append(long_button)
@@ -128,14 +141,14 @@ func _build_hud() -> void:
 	_update_hud()
 
 func _build_dpad() -> void:
-	var up := _direction_button("▲", Vector2(34, 116), "up")
-	var left := _direction_button("◀", Vector2(11, 137), "left")
-	var right := _direction_button("▶", Vector2(57, 137), "right")
-	var down := _direction_button("▼", Vector2(34, 158), "down")
+	var up := _direction_button("▲", Vector2(32, 141), "up")
+	var left := _direction_button("◀", Vector2(5, 160), "left")
+	var right := _direction_button("▶", Vector2(59, 160), "right")
+	var down := _direction_button("▼", Vector2(32, 160), "down")
 	direction_controls.append_array([up, left, right, down])
 
 func _direction_button(text: String, pos: Vector2, direction: String) -> Button:
-	var button := _small_button(text, pos, Vector2(22, 20), Color("#344b5b"))
+	var button := _small_button(text, pos, Vector2(26, 18), Color("#344b5b"))
 	button.button_down.connect(Callable(self, "_set_touch_direction").bind(direction, true))
 	button.button_up.connect(Callable(self, "_set_touch_direction").bind(direction, false))
 	return button
@@ -144,7 +157,7 @@ func _set_touch_direction(direction: String, pressed: bool) -> void:
 	touch_directions[direction] = pressed
 
 func _attack_button(text: String, pos: Vector2, color: Color, index: int) -> Button:
-	var button := _small_button(text, pos, Vector2(62, 28), color.darkened(0.55))
+	var button := _small_button(text, pos, Vector2(72, 32), color.darkened(0.55))
 	button.add_theme_color_override("font_color", color.lightened(0.35))
 	button.add_theme_color_override("font_hover_color", Color.WHITE)
 	button.add_theme_font_size_override("font_size", 7)
@@ -235,12 +248,10 @@ func _process(delta: float) -> void:
 	opponent_sprite.position = opponent_position
 	if sprite_timer >= 0.22:
 		sprite_timer = 0.0
-		player_sprite.frame_coords.x = _sprite_group(creature) * 3 + posmod(player_sprite.frame_coords.x + 1, 3)
-		opponent_sprite.frame_coords.x = _sprite_group(opponent, true) * 3 + posmod(opponent_sprite.frame_coords.x + 1, 3)
-	if player_sprite.frame_coords.x / 3 != _sprite_group(creature):
-		player_sprite.frame_coords.x = _sprite_group(creature) * 3
-	if opponent_sprite.frame_coords.x / 3 != _sprite_group(opponent, true):
-		opponent_sprite.frame_coords.x = _sprite_group(opponent, true) * 3
+		if player_sprite.hframes > 1:
+			player_sprite.frame_coords.x = _sprite_group(creature) * 3 + posmod(player_sprite.frame_coords.x + 1, 3)
+		if opponent_sprite.hframes > 1:
+			opponent_sprite.frame_coords.x = _sprite_group(opponent, true) * 3 + posmod(opponent_sprite.frame_coords.x + 1, 3)
 	enemy_shot_timer -= delta
 	if enemy_shot_timer <= 0.0:
 		_fire_enemy_shot()
@@ -359,9 +370,13 @@ func _update_hud() -> void:
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Color("#192a35"), true)
 	if arena_texture:
-		draw_texture_rect(arena_texture, Rect2(Vector2.ZERO, VIEW_SIZE), false, Color(1, 1, 1, 0.58))
-	draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Color("#152333", 0.3), true)
-	draw_rect(Rect2(0, 132, VIEW_SIZE.x, 48), Color("#101b2b", 0.28), true)
+		var texture_size := arena_texture.get_size()
+		var field_size := Vector2(VIEW_SIZE.x, 140.0)
+		var scale_factor := maxf(field_size.x / texture_size.x, field_size.y / texture_size.y)
+		var draw_size := texture_size * scale_factor
+		var draw_origin := (field_size - draw_size) * 0.5
+		draw_texture_rect(arena_texture, Rect2(draw_origin, draw_size), false, Color(1, 1, 1, 0.58))
+	draw_rect(Rect2(Vector2.ZERO, Vector2(VIEW_SIZE.x, 140.0)), Color("#152333", 0.3), true)
 	_draw_flat_ellipse(Vector2(player_position.x, player_position.y + 14), Vector2(16, 4), Color(0, 0, 0, 0.35))
 	_draw_flat_ellipse(Vector2(opponent_position.x, opponent_position.y + 15), Vector2(18, 5), Color(0, 0, 0, 0.38))
 	for shot in shots:
@@ -374,7 +389,9 @@ func _draw() -> void:
 		if shot["side"] == "player":
 			draw_circle(pos, radius * 0.42, Color.WHITE)
 	if invulnerable_timer > 0.0:
-		draw_circle(player_position, 20.0, Color(0.45, 0.85, 1.0, 0.18))
+		draw_circle(player_position, 12.0, Color(0.45, 0.85, 1.0, 0.18))
+	draw_rect(Rect2(0, 140, VIEW_SIZE.x, 40), Color("#101b2b", 0.98), true)
+	draw_line(Vector2(0, 140), Vector2(VIEW_SIZE.x, 140), Color("#8196a8", 0.82), 1.0, true)
 
 func _draw_flat_ellipse(center: Vector2, radii: Vector2, color: Color) -> void:
 	var points := PackedVector2Array()
