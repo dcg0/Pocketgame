@@ -11,11 +11,15 @@ Juego de exploración y acción desarrollado con Godot 4.4. Elige a Adrián, Án
 | Hablar, recoger o interactuar en el mapa | `E` o `Enter` | Botón **Interactuar** |
 | Mochila / Pokédex / equipo / pausa | `I` / `P` / `Tab` / `Esc` | Botones visibles |
 
-En la arena, los Pokémon se muestran a escala pequeña y el D-pad y los tres ataques se mantienen en una banda fija de 40 píxeles al pie de la pantalla, fuera del campo de combate. Cada botón muestra un movimiento del Pokémon y sus proyectiles usan el color de su tipo (también los del rival); el daño es más bajo para dar tiempo a esquivar y prolongar los combates. Tras vencer un encuentro salvaje puedes usar una Pokébola para añadir la criatura al equipo: queda registrada con su sprite y marca de captura en la Pokédex. Si no tienes espacio o Pokébolas, puedes dejarla ir.
+En la arena, los Pokémon se muestran a escala pequeña y el D-pad y los tres ataques se mantienen en una banda fija de 40 píxeles al pie de la pantalla, fuera del campo de combate. Cada botón muestra un movimiento del Pokémon y sus proyectiles usan el color de su tipo (también los del rival); los impactos producen chispas, destellos, parpadeo del personaje y una breve sacudida de la arena. Tras vencer un encuentro salvaje puedes usar una Pokébola para añadir la criatura al equipo: queda registrada con su sprite y marca de captura en la Pokédex. Si no tienes espacio o Pokébolas, puedes dejarla ir.
 
 Para desbloquear a Pikachu, vuelve a Pueblo Raíz por las salidas del oeste y habla con el Profesor DC. Introduce exactamente `angelin cara de calcetin` en el campo del código secreto. Si tu equipo ya tiene seis criaturas, podrás elegir cuál cambiar por Pikachu. El desbloqueo se guarda automáticamente en el dispositivo del jugador.
 
 Tras ganar 20 batallas, puedes volver con el Profesor y probar el código especial para desbloquear a Mew y Mewtwo. La clave no aparece en los textos del juego; una entrada incorrecta no bloquea el intento y puedes retirarte y volver a probar cuando quieras. Si el equipo está lleno, el juego ofrece elegir a quién sustituir. Las imágenes personalizadas de Llampi, Florita, Burbuja, Mew y Mewtwo están integradas en el proyecto.
+
+Cada uno de los diez mundos tiene un entrenador propio que puedes retar, con nivel y requisito de equipo crecientes. Las salidas este y oeste permiten avanzar o regresar a mundos anteriores para completar capturas, recoger objetos y volver a retar entrenadores. Al derrotar al Equipo Sombra se abre el postgame: registra todas las entradas de la Pokédex y visita el Santuario Legendario en la Cima del Cielo para librar la batalla final contra un Legendario.
+
+La música cambia automáticamente entre título, exploración y batalla, con pistas chiptune procedurales en `assets/audio/bgm/` que se reproducen en bucle mediante el autoload `MusicPlayer`.
 
 ## Ejecutar
 
@@ -23,7 +27,7 @@ Abre esta carpeta (`project.godot`) con Godot 4.4 o posterior y ejecuta el proye
 
 ## Contenido
 
-La aventura incluye selección de protagonista, prólogo ilustrado, diez zonas, misiones, rivales, equipo de hasta seis criaturas, Pokédex, tienda, Centro de Criaturas, captura y enfrentamiento final contra el Equipo Sombra.
+La aventura incluye selección de protagonista, prólogo ilustrado, diez zonas, misiones, entrenadores por mundo, rivales, equipo de hasta seis criaturas, Pokédex, tienda, Centro de Criaturas, captura, postgame de registro completo y enfrentamiento legendario tras el Equipo Sombra.
 
 ## Vistas previas
 

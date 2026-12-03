@@ -10,7 +10,7 @@ const VIEW_SIZE := Vector2(320, 180)
 const WORLD_RECT := Rect2(8, 24, 304, 144)
 const PLAYER_SPEED := 72.0
 const SAVE_PATH := "user://profesor_dc_save.cfg"
-const TOTAL_MAIN_MISSIONS := 40
+const TOTAL_MAIN_MISSIONS := 42
 const PIKACHU_SECRET_CODE := "angelin cara de calcetin"
 const LEGENDARY_SECRET_CODE := "007"
 const SECRET_CREATURE_NAMES := ["Mew", "Mewtwo"]
@@ -27,7 +27,7 @@ const MISSIONS := [
 	"Huellas junto al río", "Rescate en el arroyo", "El guardián del agua", "Reparar el puente", "Cajas de la tienda",
 	"El mapa de Adrián", "La entrada a las ruinas", "Fragmentos antiguos", "Mensajes escondidos", "El guardián gris",
 	"Subir la ladera", "La mochila perdida", "Criaturas de roca", "Explorar la cueva", "El mapa completo",
-	"El reto de Adrián", "Las piedras legendarias", "El Equipo Sombra", "La batalla final", "Campeón de Profesor DC"
+	"El reto de Adrián", "Las piedras legendarias", "El Equipo Sombra", "La batalla final", "Completar la Pokédex", "El desafío del Legendario"
 ]
 const ZONE_REQUIREMENTS := [0, 1, 2, 3, 3, 4, 5, 5, 6, 6]
 const ZONE_COLORS := [
@@ -97,6 +97,9 @@ var seen_creatures: Array[String] = []
 var caught_creatures: Array[String] = []
 var completed_mission_ids: Array[int] = []
 var beaten_rivals: Array[String] = []
+var postgame_unlocked := false
+var legendary_defeated := false
+var world_trainer_names := ["Lía", "Bruno", "Cora", "Damián", "Eva", "Félix", "Greta", "Hugo", "Iris", "Jano"]
 var collected_zone_items: Array[int] = []
 var creature_records: Array[Dictionary] = []
 var enemy_records: Array[Dictionary] = []
@@ -251,6 +254,7 @@ func _portrait(path: String, pos: Vector2, size: Vector2) -> void:
 
 func _show_title() -> void:
 	phase = "title"
+	MusicPlayer.play_title_music()
 	_clear_ui()
 	var background := ColorRect.new()
 	background.color = Color("#142338")
@@ -429,6 +433,8 @@ func _save_game() -> void:
 	cfg.set_value("game", "completed_mission_ids", completed_mission_ids)
 	cfg.set_value("game", "beaten_rivals", beaten_rivals)
 	cfg.set_value("game", "collected_zone_items", collected_zone_items)
+	cfg.set_value("game", "postgame_unlocked", postgame_unlocked)
+	cfg.set_value("game", "legendary_defeated", legendary_defeated)
 	cfg.save(SAVE_PATH)
 
 func _load_game() -> bool:
@@ -466,6 +472,8 @@ func _load_game() -> bool:
 	completed_mission_ids = _to_int_array(cfg.get_value("game", "completed_mission_ids", []))
 	beaten_rivals = _to_string_array(cfg.get_value("game", "beaten_rivals", []))
 	collected_zone_items = _to_int_array(cfg.get_value("game", "collected_zone_items", []))
+	postgame_unlocked = bool(cfg.get_value("game", "postgame_unlocked", false))
+	legendary_defeated = bool(cfg.get_value("game", "legendary_defeated", false))
 	return true
 
 func _to_string_array(value: Variant) -> Array[String]:
@@ -484,6 +492,7 @@ func _to_int_array(value: Variant) -> Array[int]:
 
 func _show_world(message := "") -> void:
 	phase = "world"
+	MusicPlayer.play_world_music()
 	status_text = message
 	for direction in world_touch_directions:
 		world_touch_directions[direction] = false
@@ -554,6 +563,9 @@ func _build_world() -> void:
 		_add_npc("Adrian", "Adrián", Vector2(153, 77), CHARACTER_DATA["Adrián"]["color"])
 	elif zone_index == 9:
 		_add_npc("SombraFinal", "Equipo Sombra", Vector2(153, 77), Color("#6c4d7a"))
+	_add_npc("Entrenador", "Entrenador " + str(world_trainer_names[zone_index]), Vector2(88, 70), Color("#ef9b62"))
+	if zone_index == 9 and postgame_unlocked and not legendary_defeated:
+		_add_npc("Legendario", "Santuario Legendario", Vector2(198, 68), Color("#d6a8ff"))
 	if zone_index < ZONES.size() - 1:
 		_label_world("SALIDA →", Vector2(274, 79), 7, Color("#fff4d3"))
 	if zone_index > 0:
@@ -824,6 +836,10 @@ func _interact_with_npc(id: String) -> void:
 				_start_final_battle()
 			else:
 				_set_message("Equipo Sombra bloquea la cima. Reúne seis criaturas y supera el reto de Adrián.")
+		"Entrenador":
+			_start_world_trainer()
+		"Legendario":
+			_start_legendary_battle()
 	_save_game()
 	_update_world_hud()
 
@@ -995,6 +1011,42 @@ func _collect_zone_item() -> void:
 	_set_message("Encontraste un objeto de la misión. +monedas y una provisión.")
 	_show_world(status_text)
 
+func _world_trainer_id() -> String:
+	return "Entrenador " + str(world_trainer_names[zone_index])
+
+func _start_world_trainer() -> void:
+	var trainer_id := _world_trainer_id()
+	if beaten_rivals.has(trainer_id):
+		_set_message("Ya venciste a %s. Puedes seguir entrenando o volver a otro mundo." % trainer_id)
+		return
+	var requirement := mini(6, 1 + int(zone_index / 2))
+	if team.size() < requirement:
+		_set_message("%s te reta cuando tengas al menos %d criaturas." % [trainer_id, requirement])
+		return
+	current_rival = trainer_id
+	encounter_kind = "trainer"
+	enemy_profile = enemy_records[zone_index % enemy_records.size()].duplicate(true)
+	enemy_profile["name"] = trainer_id
+	_start_battle_state(4 + zone_index + team.size() / 2)
+
+func _start_legendary_battle() -> void:
+	if not postgame_unlocked:
+		_set_message("El santuario aparecerá después de la historia principal.")
+		return
+	if legendary_defeated:
+		_set_message("El Legendario ya reconoció tu vínculo con el mundo.")
+		return
+	if seen_creatures.size() < creature_records.size():
+		_set_message("El Profesor pide registrar todas las criaturas antes de abrir el santuario: %d/%d." % [seen_creatures.size(), creature_records.size()])
+		return
+	current_rival = "Legendario"
+	encounter_kind = "legendary"
+	for record in creature_records:
+		if str(record.get("rarity", "")) == "legendaria":
+			enemy_profile = record.duplicate(true)
+			break
+	_start_battle_state(18)
+
 func _start_named_rival(rival_name: String) -> void:
 	if beaten_rivals.has(rival_name):
 		_set_message("Ya superaste el reto de %s. La ruta está despejada." % rival_name)
@@ -1054,6 +1106,7 @@ func _start_battle_state(level: int) -> void:
 		active_index = next_alive
 	enemy_level = level
 	phase = "battle"
+	MusicPlayer.play_battle_music()
 	_clear_ui()
 	_clear_world()
 	var arena_node := Node2D.new()
@@ -1118,6 +1171,14 @@ func _on_action_battle_finished(result: Dictionary) -> void:
 			_complete_mission(_rival_mission_index())
 			if current_rival == "Equipo Sombra":
 				_complete_mission(39)
+				postgame_unlocked = true
+				_save_game()
+				_show_world("La historia principal terminó. Registra toda la Pokédex y busca el Santuario Legendario.")
+				return
+			if current_rival == "Legendario":
+				legendary_defeated = true
+				_complete_mission(40)
+				_complete_mission(41)
 				_save_game()
 				_show_ending()
 				return
@@ -1131,6 +1192,8 @@ func _on_action_battle_finished(result: Dictionary) -> void:
 			elif current_rival == "Adrián":
 				unlocked_zones = maxi(unlocked_zones, ZONES.size() - 1)
 				reward_text += " La entrada a la Cima del Cielo está abierta."
+			elif current_rival.begins_with("Entrenador"):
+				reward_text += " El entrenador te entrega una insignia de mundo."
 			_save_game()
 			_show_world(reward_text)
 		"defeat":
@@ -1190,8 +1253,8 @@ func _show_ending() -> void:
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	ui_parent.add_child(art)
 	_label("¡CAMPEÓN!", Vector2(12, 17), Vector2(174, 26), 19, Color("#f2bd51"))
-	_label("Has protegido las piedras legendarias, vencido al Equipo Sombra y completado la aventura de Profesor DC.", Vector2(15, 54), Vector2(164, 58), 9)
-	_label("Criaturas: %d   Misiones: %d/40" % [team.size(), completed_mission_ids.size()], Vector2(14, 117), Vector2(175, 15), 7, Color("#d6e5e9"))
+	_label("Has protegido las piedras legendarias, vencido al Equipo Sombra y superado el desafío del Legendario.", Vector2(15, 54), Vector2(164, 58), 9)
+	_label("Pokédex: %d/%d   Misiones: %d/%d" % [seen_creatures.size(), creature_records.size(), completed_mission_ids.size(), TOTAL_MAIN_MISSIONS], Vector2(14, 117), Vector2(175, 15), 7, Color("#d6e5e9"))
 	_button("Seguir explorando", Vector2(16, 144), Vector2(154, 21), _show_world, 7)
 	_button("Título", Vector2(176, 144), Vector2(68, 21), _show_title, 7)
 	_button("Nueva", Vector2(246, 144), Vector2(65, 21), _show_selection, 7)

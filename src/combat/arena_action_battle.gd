@@ -36,6 +36,11 @@ var touch_directions := {"left": false, "right": false, "up": false, "down": fal
 var battle_over := false
 var emitted := false
 var message := "Muévete, esquiva y elige tu proyectil."
+var impact_flash := 0.0
+var arena_shake := 0.0
+var player_hit_flash := 0.0
+var opponent_hit_flash := 0.0
+var sparks: Array[Dictionary] = []
 var layer: CanvasLayer
 var player_bar: ColorRect
 var opponent_bar: ColorRect
@@ -259,6 +264,14 @@ func _process(delta: float) -> void:
 	elapsed += delta
 	sprite_timer += delta
 	invulnerable_timer = maxf(0.0, invulnerable_timer - delta)
+	impact_flash = maxf(0.0, impact_flash - delta)
+	arena_shake = maxf(0.0, arena_shake - delta)
+	player_hit_flash = maxf(0.0, player_hit_flash - delta)
+	opponent_hit_flash = maxf(0.0, opponent_hit_flash - delta)
+	for i in range(sparks.size() - 1, -1, -1):
+		sparks[i]["age"] = float(sparks[i]["age"]) + delta
+		if float(sparks[i]["age"]) >= float(sparks[i]["life"]):
+			sparks.remove_at(i)
 	for i in range(cooldowns.size()):
 		cooldowns[i] = maxf(0.0, float(cooldowns[i]) - delta)
 	var keyboard := Input.get_vector("move_left", "move_right", "move_up", "move_down")
@@ -270,8 +283,10 @@ func _process(delta: float) -> void:
 		player_position.y = clampf(player_position.y, 49.0, 124.0)
 		player_sprite.flip_h = movement.x < -0.05
 	player_sprite.position = player_position
+	player_sprite.modulate = Color("#ffffff") if player_hit_flash <= 0.0 or int(elapsed * 35.0) % 2 == 0 else Color("#ff6f6f")
 	opponent_position = Vector2(257.0 + sin(elapsed * 1.45) * 17.0, 73.0 + sin(elapsed * 1.8) * 14.0)
 	opponent_sprite.position = opponent_position
+	opponent_sprite.modulate = Color("#ffffff") if opponent_hit_flash <= 0.0 or int(elapsed * 35.0) % 2 == 0 else Color("#fff1a8")
 	if sprite_timer >= 0.22:
 		sprite_timer = 0.0
 		if player_sprite.hframes > 1:
@@ -332,6 +347,8 @@ func _update_shots(delta: float) -> void:
 		shot["travel"] = float(shot["travel"]) + step_distance
 		if shot["side"] == "player" and shot["position"].distance_to(opponent_position) <= 13.0:
 			opponent_hp = maxi(0, opponent_hp - int(shot["damage"]))
+			_spawn_impact(opponent_position, shot["color"], false)
+			opponent_hit_flash = 0.18
 			message = "%s recibió %d de daño con %s." % [opponent.get("name", "Rival"), shot["damage"], shot.get("move_name", "tu movimiento")]
 			shots.remove_at(i)
 			if opponent_hp <= 0:
@@ -340,6 +357,8 @@ func _update_shots(delta: float) -> void:
 				return
 		elif shot["side"] == "enemy" and shot["position"].distance_to(player_position) <= 13.0 and invulnerable_timer <= 0.0:
 			player_hp = maxi(0, player_hp - int(shot["damage"]))
+			_spawn_impact(player_position, shot["color"], true)
+			player_hit_flash = 0.2
 			creature["hp"] = player_hp
 			invulnerable_timer = 0.58
 			message = "%s usó %s: perdiste %d PS. ¡Esquiva!" % [opponent.get("name", "El rival"), shot.get("move_name", "un ataque"), shot["damage"]]
@@ -351,6 +370,13 @@ func _update_shots(delta: float) -> void:
 		elif float(shot["travel"]) >= float(shot["range"]):
 			shots.remove_at(i)
 	_update_hud()
+
+func _spawn_impact(center: Vector2, color: Color, on_player: bool) -> void:
+	impact_flash = 0.12
+	arena_shake = 0.16
+	for i in range(9 if on_player else 13):
+		var angle := TAU * float(i) / float(9 if on_player else 13)
+		sparks.append({"position": center, "direction": Vector2.RIGHT.rotated(angle), "age": 0.0, "life": 0.28 + float(i % 3) * 0.04, "color": color})
 
 func _on_opponent_defeated() -> void:
 	battle_over = true
@@ -402,6 +428,10 @@ func _update_hud() -> void:
 		message_label.text = message
 
 func _draw() -> void:
+	var shake := Vector2.ZERO
+	if arena_shake > 0.0:
+		shake = Vector2(sin(elapsed * 90.0), cos(elapsed * 77.0)) * arena_shake * 5.0
+	draw_set_transform(shake, 0.0, Vector2.ONE)
 	draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Color("#192a35"), true)
 	if arena_texture:
 		var texture_size := arena_texture.get_size()
@@ -422,6 +452,13 @@ func _draw() -> void:
 		draw_circle(pos, radius, color)
 		if shot["side"] == "player":
 			draw_circle(pos, radius * 0.42, Color.WHITE)
+	for spark in sparks:
+		var progress: float = clampf(float(spark["age"]) / float(spark["life"]), 0.0, 1.0)
+		var spark_pos: Vector2 = spark["position"] + spark["direction"] * (progress * 18.0)
+		var spark_color: Color = spark["color"]
+		draw_line(spark_pos, spark_pos - spark["direction"] * (7.0 * (1.0 - progress)), Color(spark_color, 1.0 - progress), 1.5, true)
+	if impact_flash > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, Vector2(VIEW_SIZE.x, 140.0)), Color(1.0, 0.92, 0.62, impact_flash * 1.8), true)
 	if invulnerable_timer > 0.0:
 		draw_circle(player_position, 12.0, Color(0.45, 0.85, 1.0, 0.18))
 	draw_rect(Rect2(0, 140, VIEW_SIZE.x, 40), Color("#101b2b", 0.98), true)
