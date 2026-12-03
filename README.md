@@ -25,6 +25,10 @@ La música cambia automáticamente entre título, exploración y batalla, con pi
 
 Abre esta carpeta (`project.godot`) con Godot 4.4 o posterior y ejecuta el proyecto. Las ilustraciones, retratos, arenas, música/efectos y hojas de sprites se encuentran en `assets/`; se incluyen 95 sprites individuales recortados con transparencia, además de las hojas fuente originales.
 
+## Preparación Android
+
+El preset Android y el script reproducible están incluidos en [`ANDROID_BUILD.md`](ANDROID_BUILD.md). Tras instalar Godot, Java, Android SDK, `adb` y las plantillas Android de la misma versión de Godot, ejecuta `tools/build_android.sh` para generar `build/android/ProfesorDC-debug.apk`. Antes de exportar también puedes ejecutar `godot --headless --path . -s res://tests/smoke_test.gd` para validar automáticamente el proyecto. El repositorio no contiene una APK inventada ni claves privadas: el APK aparece únicamente después de una exportación real en un equipo con el SDK configurado.
+
 ## Contenido
 
 La aventura incluye selección de protagonista, prólogo ilustrado, diez zonas, misiones, entrenadores por mundo, rivales, equipo de hasta seis criaturas, Pokédex, tienda, Centro de Criaturas, captura, postgame de registro completo y enfrentamiento legendario tras el Equipo Sombra.
