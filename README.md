@@ -17,7 +17,7 @@ Para desbloquear a Pikachu, vuelve a Pueblo Raíz por las salidas del oeste y ha
 
 Tras ganar 20 batallas, puedes volver con el Profesor y probar el código especial para desbloquear a Mew y Mewtwo. La clave no aparece en los textos del juego; una entrada incorrecta no bloquea el intento y puedes retirarte y volver a probar cuando quieras. Si el equipo está lleno, el juego ofrece elegir a quién sustituir. Las imágenes personalizadas de Llampi, Florita, Burbuja, Mew y Mewtwo están integradas en el proyecto.
 
-Cada uno de los diez mundos tiene un entrenador propio que puedes retar, con nivel y requisito de equipo crecientes. Las salidas este y oeste permiten avanzar o regresar a mundos anteriores para completar capturas, recoger objetos y volver a retar entrenadores. Al derrotar al Equipo Sombra se abre el postgame: registra todas las entradas de la Pokédex y visita el Santuario Legendario en la Cima del Cielo para librar la batalla final contra un Legendario.
+Cada uno de los diez mundos tiene un entrenador propio que puedes retar, con nivel y requisito de equipo crecientes. Las salidas este y oeste permiten avanzar o regresar a mundos anteriores para completar capturas, recoger objetos y volver a retar entrenadores. Al derrotar al Equipo Sombra se abre el postgame y aparecen seis santuarios ocultos: Zapdos en Ruta 1, Celebi en Bosque Verde, Moltres en Arroyo Claro, Mew en Ruinas Grises, Dragonite en Cueva Roca y Mewtwo en Cima del Cielo. Cada santuario conserva su progreso y tiene una batalla distinta; al vencerlos todos se completa el desafío legendario final.
 
 La música cambia automáticamente entre título, exploración y batalla, con pistas chiptune procedurales en `assets/audio/bgm/` que se reproducen en bucle mediante el autoload `MusicPlayer`.
 

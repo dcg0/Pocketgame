@@ -51,6 +51,14 @@ const PATH_COLORS := [
 	Color("#c4b08a"), Color("#9a9aa0"), Color("#b09470"), Color("#888084"), Color("#c1d3dd")
 ]
 const ARENAS := ["arena1.png", "arena2.png", "arena3.jpg", "arena4.jpg", "arena5.jpg", "arena6.jpg"]
+const HIDDEN_LEGENDARY_SITES := {
+	1: {"name": "Zapdos", "title": "Santuario del Trueno", "position": Vector2(198, 52), "color": Color("#f4d35e")},
+	2: {"name": "Celebi", "title": "Árbol del Tiempo", "position": Vector2(48, 64), "color": Color("#77e08b")},
+	4: {"name": "Moltres", "title": "Nido de la Brasa", "position": Vector2(218, 56), "color": Color("#ff765c")},
+	6: {"name": "Mew", "title": "Cámara Espejo", "position": Vector2(72, 62), "color": Color("#db8cff")},
+	8: {"name": "Dragonite", "title": "Círculo del Dragón", "position": Vector2(210, 54), "color": Color("#9b91ff")},
+	9: {"name": "Mewtwo", "title": "Santuario del Vacío", "position": Vector2(198, 68), "color": Color("#d6a8ff")}
+}
 const CHARACTER_DATA := {
 	"Adrián": {"starter": "Llampi", "type": "Fuego", "portrait": "adrian_portrait.png", "map": "res://assets/graphics/characters/adrian_map.png", "bonus": "Una Poción extra", "color": Color("#e85d4a")},
 	"Ángel": {"starter": "Florita", "type": "Planta", "portrait": "angel_portrait.png", "map": "res://assets/graphics/characters/angel_map.png", "bonus": "Un equipo resistente", "color": Color("#f2c94c")},
@@ -99,6 +107,7 @@ var completed_mission_ids: Array[int] = []
 var beaten_rivals: Array[String] = []
 var postgame_unlocked := false
 var legendary_defeated := false
+var defeated_legendaries: Array[String] = []
 var world_trainer_names := ["Lía", "Bruno", "Cora", "Damián", "Eva", "Félix", "Greta", "Hugo", "Iris", "Jano"]
 var collected_zone_items: Array[int] = []
 var creature_records: Array[Dictionary] = []
@@ -435,6 +444,7 @@ func _save_game() -> void:
 	cfg.set_value("game", "collected_zone_items", collected_zone_items)
 	cfg.set_value("game", "postgame_unlocked", postgame_unlocked)
 	cfg.set_value("game", "legendary_defeated", legendary_defeated)
+	cfg.set_value("game", "defeated_legendaries", defeated_legendaries)
 	cfg.save(SAVE_PATH)
 
 func _load_game() -> bool:
@@ -474,6 +484,7 @@ func _load_game() -> bool:
 	collected_zone_items = _to_int_array(cfg.get_value("game", "collected_zone_items", []))
 	postgame_unlocked = bool(cfg.get_value("game", "postgame_unlocked", false))
 	legendary_defeated = bool(cfg.get_value("game", "legendary_defeated", false))
+	defeated_legendaries = _to_string_array(cfg.get_value("game", "defeated_legendaries", []))
 	return true
 
 func _to_string_array(value: Variant) -> Array[String]:
@@ -564,8 +575,9 @@ func _build_world() -> void:
 	elif zone_index == 9:
 		_add_npc("SombraFinal", "Equipo Sombra", Vector2(153, 77), Color("#6c4d7a"))
 	_add_npc("Entrenador", "Entrenador " + str(world_trainer_names[zone_index]), Vector2(88, 70), Color("#ef9b62"))
-	if zone_index == 9 and postgame_unlocked and not legendary_defeated:
-		_add_npc("Legendario", "Santuario Legendario", Vector2(198, 68), Color("#d6a8ff"))
+	if postgame_unlocked and HIDDEN_LEGENDARY_SITES.has(zone_index):
+		var site: Dictionary = HIDDEN_LEGENDARY_SITES[zone_index]
+		_add_npc("LegendarySite" + str(zone_index), "✦ " + str(site["title"]), site["position"], site["color"])
 	if zone_index < ZONES.size() - 1:
 		_label_world("SALIDA →", Vector2(274, 79), 7, Color("#fff4d3"))
 	if zone_index > 0:
@@ -806,6 +818,10 @@ func _interact() -> void:
 	_set_message("No hay nadie cerca. Busca a los personajes marcados o explora la hierba.")
 
 func _interact_with_npc(id: String) -> void:
+	if id.begins_with("LegendarySite"):
+		_start_hidden_legendary(int(id.substr("LegendarySite".length())))
+		_save_game()
+		return
 	match id:
 		"Profesor":
 			_complete_mission(2)
@@ -838,8 +854,6 @@ func _interact_with_npc(id: String) -> void:
 				_set_message("Equipo Sombra bloquea la cima. Reúne seis criaturas y supera el reto de Adrián.")
 		"Entrenador":
 			_start_world_trainer()
-		"Legendario":
-			_start_legendary_battle()
 	_save_game()
 	_update_world_hud()
 
@@ -1030,22 +1044,32 @@ func _start_world_trainer() -> void:
 	_start_battle_state(4 + zone_index + team.size() / 2)
 
 func _start_legendary_battle() -> void:
+	_start_hidden_legendary(9)
+
+func _start_hidden_legendary(site_zone: int) -> void:
 	if not postgame_unlocked:
-		_set_message("El santuario aparecerá después de la historia principal.")
+		_set_message("Los santuarios ocultos reaccionarán después de la historia principal.")
 		return
-	if legendary_defeated:
-		_set_message("El Legendario ya reconoció tu vínculo con el mundo.")
+	if not HIDDEN_LEGENDARY_SITES.has(site_zone):
+		_set_message("Aquí solo quedan ecos de una antigua batalla.")
 		return
-	if seen_creatures.size() < creature_records.size():
-		_set_message("El Profesor pide registrar todas las criaturas antes de abrir el santuario: %d/%d." % [seen_creatures.size(), creature_records.size()])
+	var site: Dictionary = HIDDEN_LEGENDARY_SITES[site_zone]
+	var legendary_name := str(site["name"])
+	if defeated_legendaries.has(legendary_name):
+		_set_message("Ya superaste el desafío de %s. Busca otro santuario oculto." % legendary_name)
 		return
-	current_rival = "Legendario"
-	encounter_kind = "legendary"
+	var legendary_record: Dictionary = {}
 	for record in creature_records:
-		if str(record.get("rarity", "")) == "legendaria":
-			enemy_profile = record.duplicate(true)
+		if str(record.get("name", "")) == legendary_name:
+			legendary_record = record.duplicate(true)
 			break
-	_start_battle_state(18)
+	if legendary_record.is_empty():
+		_set_message("El santuario está vacío por ahora.")
+		return
+	current_rival = "Legendario:" + legendary_name
+	encounter_kind = "legendary"
+	enemy_profile = legendary_record
+	_start_battle_state(16 + site_zone)
 
 func _start_named_rival(rival_name: String) -> void:
 	if beaten_rivals.has(rival_name):
@@ -1175,12 +1199,19 @@ func _on_action_battle_finished(result: Dictionary) -> void:
 				_save_game()
 				_show_world("La historia principal terminó. Registra toda la Pokédex y busca el Santuario Legendario.")
 				return
-			if current_rival == "Legendario":
-				legendary_defeated = true
-				_complete_mission(40)
-				_complete_mission(41)
-				_save_game()
-				_show_ending()
+			if current_rival.begins_with("Legendario:"):
+				var defeated_name := current_rival.trim_prefix("Legendario:")
+				if not defeated_legendaries.has(defeated_name):
+					defeated_legendaries.append(defeated_name)
+				legendary_defeated = defeated_legendaries.size() >= HIDDEN_LEGENDARY_SITES.size()
+				if legendary_defeated:
+					_complete_mission(40)
+					_complete_mission(41)
+					_save_game()
+					_show_ending()
+				else:
+					_save_game()
+					_show_world("¡Venciste a %s! Santuarios completados: %d/%d. Aún quedan otros ocultos." % [defeated_name, defeated_legendaries.size(), HIDDEN_LEGENDARY_SITES.size()])
 				return
 			var reward_text := "¡Venciste a %s! Recibiste %d monedas." % [current_rival, 30 + zone_index * 10]
 			if current_rival == "Ángel":
