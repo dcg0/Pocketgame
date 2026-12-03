@@ -121,20 +121,6 @@ func _build_hud() -> void:
 	layer = CanvasLayer.new()
 	layer.layer = 120
 	add_child(layer)
-	var top_panel := ColorRect.new()
-	top_panel.position = Vector2(0, 0)
-	top_panel.size = Vector2(320, 35)
-	top_panel.color = Color("#111b2b", 0.94)
-	layer.add_child(top_panel)
-
-	_add_label(str(creature.get("name", "Tu criatura")), Vector2(8, 2), Vector2(132, 12), 8, Color("#fff1cb"))
-	_add_label(str(opponent.get("name", "Criatura salvaje")), Vector2(180, 2), Vector2(132, 12), 8, Color("#fff1cb"))
-	player_bar = _add_bar(Vector2(8, 16), 112, Color("#6fda77"))
-	opponent_bar = _add_bar(Vector2(200, 16), 112, Color("#edc35d"))
-	player_hp_text = _add_label("", Vector2(8, 23), Vector2(112, 10), 6, Color("#edf3ef"))
-	opponent_hp_text = _add_label("", Vector2(200, 23), Vector2(112, 10), 6, Color("#edf3ef"))
-	message_label = _add_label(message, Vector2(58, 112), Vector2(254, 23), 7, Color("#ffffff"))
-	_add_label("ESQUIVA  ·  ATAQUES Y DIRECCIONES ABAJO", Vector2(72, 36), Vector2(239, 11), 6, Color("#fff1cb"))
 
 	_build_dpad()
 	var short_button := _attack_button(_attack_button_text(0), Vector2(88, 144), _projectile_color_for(creature, 0), 0)
@@ -144,7 +130,7 @@ func _build_hud() -> void:
 	combat_controls.append(medium_button)
 	combat_controls.append(long_button)
 	if wild_encounter:
-		var escape := _small_button("Huir", Vector2(276, 54), Vector2(38, 16), Color("#604654"))
+		var escape := _small_button("Huir", Vector2(62, 141), Vector2(24, 18), Color("#604654"))
 		escape.pressed.connect(_escape)
 		combat_controls.append(escape)
 	_update_hud()
@@ -389,23 +375,16 @@ func _on_opponent_defeated() -> void:
 	if wild_encounter:
 		_show_capture_options()
 	else:
-		var title := _add_label("¡VICTORIA!", Vector2(99, 129), Vector2(135, 17), 12, Color("#ffe29a"))
-		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var done := _small_button("Continuar", Vector2(118, 152), Vector2(88, 20), Color("#526447"))
+		var done := _small_button("Continuar", Vector2(118, 151), Vector2(88, 24), Color("#526447"))
 		done.pressed.connect(func(): _emit_result("win"))
 
 func _show_capture_options() -> void:
-	var title := _add_label("¡Criatura derrotada!", Vector2(82, 126), Vector2(154, 16), 9, Color("#ffe29a"))
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var capture := _small_button("Pokébola", Vector2(105, 149), Vector2(91, 22), Color("#526447"))
+	var capture := _small_button("Pokébola", Vector2(96, 151), Vector2(98, 24), Color("#526447"))
 	capture.disabled = not capture_allowed
 	capture.tooltip_text = "Necesitas una Pokébola y espacio en el equipo." if not capture_allowed else "Usar una Pokébola, añadirla al equipo y registrarla en la Pokédex."
 	capture.pressed.connect(func(): _emit_result("capture"))
-	var release := _small_button("Dejar ir", Vector2(203, 149), Vector2(82, 22), Color("#4a5261"))
+	var release := _small_button("Dejar ir", Vector2(202, 151), Vector2(86, 24), Color("#4a5261"))
 	release.pressed.connect(func(): _emit_result("win"))
-	if not capture_allowed:
-		var note := _add_label("Equipo lleno o sin Pokébolas", Vector2(88, 171), Vector2(210, 9), 6, Color("#f3d7d2"))
-		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _escape() -> void:
 	if not battle_over and wild_encounter:
