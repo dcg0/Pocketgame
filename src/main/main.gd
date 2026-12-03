@@ -32,6 +32,18 @@ const ZONE_COLORS := [
 	Color("#75ad65"), Color("#8dbd68"), Color("#527f49"), Color("#6e9e64"), Color("#65a4a1"),
 	Color("#7a9d76"), Color("#777c86"), Color("#9c8466"), Color("#625c60"), Color("#779cbd")
 ]
+const ZONE_BACKGROUND_PATHS := [
+	"res://assets/graphics/worlds/zone_00_pueblo_raiz.png",
+	"res://assets/graphics/worlds/zone_01_ruta_1.png",
+	"res://assets/graphics/worlds/zone_02_bosque_verde.png",
+	"res://assets/graphics/worlds/zone_03_claro_del_bosque.png",
+	"res://assets/graphics/worlds/zone_04_arroyo_claro.png",
+	"res://assets/graphics/worlds/zone_05_puente_viejo.png",
+	"res://assets/graphics/worlds/zone_06_ruinas_grises.png",
+	"res://assets/graphics/worlds/zone_07_ladera_roca.png",
+	"res://assets/graphics/worlds/zone_08_cueva_roca.png",
+	"res://assets/graphics/worlds/zone_09_cima_del_cielo.png"
+]
 const PATH_COLORS := [
 	Color("#cfb078"), Color("#d4bb82"), Color("#b69b65"), Color("#d0b685"), Color("#91b3a8"),
 	Color("#c4b08a"), Color("#9a9aa0"), Color("#b09470"), Color("#888084"), Color("#c1d3dd")
@@ -479,10 +491,21 @@ func _build_world() -> void:
 	current_zone = ZONES[zone_index]
 	current_map_grass.clear()
 	world_npcs.clear()
-	var background := ColorRect.new()
-	background.color = ZONE_COLORS[zone_index]
-	background.size = VIEW_SIZE
-	world_parent.add_child(background)
+	var background_path: String = ZONE_BACKGROUND_PATHS[zone_index]
+	if ResourceLoader.exists(background_path):
+		var background_texture := load(background_path) as Texture2D
+		if background_texture != null:
+			var background := Sprite2D.new()
+			background.texture = background_texture
+			background.position = VIEW_SIZE / 2.0
+			background.centered = true
+			background.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			background.z_index = -100
+			world_parent.add_child(background)
+		else:
+			_add_zone_color_fallback()
+	else:
+		_add_zone_color_fallback()
 	var path := ColorRect.new()
 	path.color = PATH_COLORS[zone_index]
 	path.position = Vector2(0, 88)
@@ -496,7 +519,6 @@ func _build_world() -> void:
 	_add_grass(Vector2(24, 39), Vector2(62, 30))
 	_add_grass(Vector2(83, 126), Vector2(67, 25))
 	_add_grass(Vector2(231, 122), Vector2(65, 27))
-	_add_scenery()
 	_add_npc("Centro", "Centro", Vector2(48, 101), Color("#e86b74"))
 	_add_npc("Tienda", "Tienda", Vector2(275, 101), Color("#e0b353"))
 	if zone_index == 0:
@@ -538,6 +560,12 @@ func _build_world() -> void:
 	player.z_index = 10
 	world_parent.add_child(player)
 	_label_world(selected_character, player_position + Vector2(-15, -29), 6, Color("#fff7df"))
+
+func _add_zone_color_fallback() -> void:
+	var background := ColorRect.new()
+	background.color = ZONE_COLORS[zone_index]
+	background.size = VIEW_SIZE
+	world_parent.add_child(background)
 
 func _label_world(text: String, pos: Vector2, font_size: int, color: Color) -> void:
 	var label := Label.new()
