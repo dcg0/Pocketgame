@@ -45,8 +45,14 @@ func _run() -> void:
 	_check(main_text.contains("AILEN_ANGEL_STORY_IMAGES") and main_text.contains("AILEN_ANGEL_STORY_LINES"), "Falta integrar el prólogo de Ailen y Ángel al visor narrativo")
 	_check(main_text.contains("active_story_id = \"ailen_angel\""), "Ailen y Ángel no usan su prólogo al seleccionarlos")
 	_check(ailen_angel_story_text.contains("¡Yo seré el Maestro Pokémon!"), "Falta el guion completo de Ailen y Ángel")
+	_check(main_text.contains("\"Ángel\": {\"starter\": \"Burbuja\", \"type\": \"Agua\""), "Ángel debe comenzar con Burbuja")
+	_check(main_text.contains("\"Ailen\": {\"starter\": \"Florita\", \"type\": \"Planta\""), "Ailen debe comenzar con Florita")
+	_check(main_text.contains("func _toggle_story_narration") and main_text.contains("func _on_story_narration_finished"), "Falta el control de narración secuencial")
+	_check(main_text.contains("\"Narrar\""), "Falta el botón para narrar el prólogo")
 	for story_image_name in ["ailen_angel_1.png", "ailen_angel_2.png", "ailen_angel_3.png", "ailen_angel_4.jpg", "ailen_angel_5.png"]:
 		_check(FileAccess.file_exists("res://assets/graphics/story/" + story_image_name), "Falta ilustración de Ailen y Ángel: %s" % story_image_name)
+	for story_audio_name in ["ailen_angel_01.wav", "ailen_angel_02.wav", "ailen_angel_03.wav", "ailen_angel_04.wav", "ailen_angel_05.wav"]:
+		_check(FileAccess.file_exists("res://assets/audio/story/" + story_audio_name), "Falta narración de Ailen y Ángel: %s" % story_audio_name)
 
 	var records: Array[Dictionary] = CREATURE_DB.all()
 	_check(records.size() >= 100, "El catálogo tiene menos de 100 registros: %d" % records.size())

@@ -62,8 +62,8 @@ const HIDDEN_LEGENDARY_SITES := {
 }
 const CHARACTER_DATA := {
 	"Adrián": {"starter": "Llampi", "type": "Fuego", "portrait": "adrian_portrait.png", "map": "res://assets/graphics/characters/adrian_map.png", "bonus": "Una Poción extra", "color": Color("#e85d4a")},
-	"Ángel": {"starter": "Florita", "type": "Planta", "portrait": "angel_portrait.png", "map": "res://assets/graphics/characters/angel_map.png", "bonus": "Un equipo resistente", "color": Color("#f2c94c")},
-	"Ailen": {"starter": "Burbuja", "type": "Agua", "portrait": "alien_portrait.png", "map": "res://assets/graphics/characters/ailen_map.png", "bonus": "Una Pokébola extra", "color": Color("#4aa3df")}
+	"Ángel": {"starter": "Burbuja", "type": "Agua", "portrait": "angel_portrait.png", "map": "res://assets/graphics/characters/angel_map.png", "bonus": "Un equipo resistente", "color": Color("#f2c94c")},
+	"Ailen": {"starter": "Florita", "type": "Planta", "portrait": "alien_portrait.png", "map": "res://assets/graphics/characters/ailen_map.png", "bonus": "Una Pokébola extra", "color": Color("#4aa3df")}
 }
 const AILEN_ANGEL_STORY_IMAGES := [
 	"res://assets/graphics/story/ailen_angel_1.png",
@@ -71,6 +71,13 @@ const AILEN_ANGEL_STORY_IMAGES := [
 	"res://assets/graphics/story/ailen_angel_3.png",
 	"res://assets/graphics/story/ailen_angel_4.jpg",
 	"res://assets/graphics/story/ailen_angel_5.png"
+]
+const AILEN_ANGEL_STORY_AUDIO := [
+	"res://assets/audio/story/ailen_angel_01.wav",
+	"res://assets/audio/story/ailen_angel_02.wav",
+	"res://assets/audio/story/ailen_angel_03.wav",
+	"res://assets/audio/story/ailen_angel_04.wav",
+	"res://assets/audio/story/ailen_angel_05.wav"
 ]
 const AILEN_ANGEL_STORY_LINES := [
 	"Una camioneta cargada de cajas deja a Ailen y Ángel frente al laboratorio. Mamá los encarga al Profesor DC y les pide que esperen a Adrián.",
@@ -128,6 +135,10 @@ var collected_zone_items: Array[int] = []
 var creature_records: Array[Dictionary] = []
 var enemy_records: Array[Dictionary] = []
 var story_page := 0
+var story_narration_player: AudioStreamPlayer
+var story_narration_active := false
+var story_music_ducked := false
+var story_previous_music_volume_db := 0.0
 var dex_page := 0
 var status_text := ""
 var current_map_grass: Array[Rect2] = []
@@ -366,6 +377,7 @@ func _show_story() -> void:
 		_label("ESCENA %d / %d" % [story_page + 1, page_count], Vector2(145, 26), Vector2(154, 11), 7, Color("#a9d9e8"))
 		_label(AILEN_ANGEL_STORY_LINES[story_page], Vector2(145, 43), Vector2(160, 95), 8)
 		_button("Saltar", Vector2(258, 9), Vector2(48, 17), _begin_adventure, 7)
+		_button("Detener" if story_narration_active else "Narrar", Vector2(126, 154), Vector2(68, 19), _toggle_story_narration, 7)
 	else:
 		var shade := ColorRect.new()
 		shade.position = Vector2(14, 88)
@@ -375,18 +387,91 @@ func _show_story() -> void:
 		_label("PRÓLOGO  %d / %d" % [story_page + 1, page_count], Vector2(20, 91), Vector2(280, 12), 7, Color("#f2bd51"))
 		_label(story_lines[story_page], Vector2(14, 116), Vector2(292, 34), 8)
 		_button("Saltar", Vector2(8, 8), Vector2(48, 17), _begin_adventure, 7)
-	if story_page > 0:
-		_button("Atrás", Vector2(52, 154), Vector2(68, 19), _previous_story_page, 7)
+		if story_page > 0:
+			_button("Atrás", Vector2(52, 154), Vector2(68, 19), _previous_story_page, 7)
 	_button("Continuar" if story_page < page_count - 1 else "Entrar al mundo", Vector2(200, 154), Vector2(112, 19), _next_story_page, 7)
 
 func _story_page_count() -> int:
 	return AILEN_ANGEL_STORY_LINES.size() if active_story_id == "ailen_angel" else story_lines.size()
 
+func _toggle_story_narration() -> void:
+	if active_story_id != "ailen_angel":
+		return
+	if story_narration_active:
+		_stop_story_narration()
+		_show_story()
+		return
+	_ensure_story_narration_player()
+	story_narration_active = true
+	_set_story_music_ducked(true)
+	_show_story()
+	_play_current_story_narration()
+
+func _ensure_story_narration_player() -> void:
+	if is_instance_valid(story_narration_player):
+		return
+	story_narration_player = AudioStreamPlayer.new()
+	story_narration_player.name = "StoryNarrationPlayer"
+	add_child(story_narration_player)
+	story_narration_player.finished.connect(_on_story_narration_finished)
+
+func _play_current_story_narration() -> void:
+	if story_page < 0 or story_page >= AILEN_ANGEL_STORY_AUDIO.size():
+		_stop_story_narration()
+		_show_story()
+		return
+	var audio_path: String = AILEN_ANGEL_STORY_AUDIO[story_page]
+	if not ResourceLoader.exists(audio_path):
+		push_warning("No se encontró el audio de narración: %s" % audio_path)
+		_stop_story_narration()
+		_show_story()
+		return
+	var narration := load(audio_path) as AudioStream
+	if narration == null:
+		push_warning("No se pudo cargar el audio de narración: %s" % audio_path)
+		_stop_story_narration()
+		_show_story()
+		return
+	story_narration_player.stream = narration
+	story_narration_player.play()
+
+func _on_story_narration_finished() -> void:
+	if not story_narration_active:
+		return
+	if story_page < AILEN_ANGEL_STORY_AUDIO.size() - 1:
+		story_page += 1
+		_show_story()
+		_play_current_story_narration()
+	else:
+		_stop_story_narration()
+		_show_story()
+
+func _stop_story_narration() -> void:
+	story_narration_active = false
+	if is_instance_valid(story_narration_player):
+		story_narration_player.stop()
+		story_narration_player.stream = null
+		story_narration_player.queue_free()
+		story_narration_player = null
+	_set_story_music_ducked(false)
+
+func _set_story_music_ducked(ducked: bool) -> void:
+	if ducked == story_music_ducked:
+		return
+	if ducked:
+		story_previous_music_volume_db = MusicPlayer.volume_db
+		MusicPlayer.volume_db = minf(story_previous_music_volume_db, -12.0)
+	else:
+		MusicPlayer.volume_db = story_previous_music_volume_db
+	story_music_ducked = ducked
+
 func _previous_story_page() -> void:
+	_stop_story_narration()
 	story_page = maxi(0, story_page - 1)
 	_show_story()
 
 func _next_story_page() -> void:
+	_stop_story_narration()
 	if story_page < _story_page_count() - 1:
 		story_page += 1
 		_show_story()
@@ -394,6 +479,7 @@ func _next_story_page() -> void:
 		_begin_adventure()
 
 func _begin_adventure() -> void:
+	_stop_story_narration()
 	zone_index = 0
 	current_zone = ZONES[0]
 	unlocked_zones = 1
