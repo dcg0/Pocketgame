@@ -31,7 +31,7 @@ El preset Android y el script reproducible están incluidos en [`ANDROID_BUILD.m
 
 ## Contenido
 
-La aventura incluye selección de protagonista, prólogo ilustrado, diez zonas, misiones, entrenadores por mundo, rivales, equipo de hasta seis criaturas, Pokédex, tienda, Centro de Criaturas, captura, postgame de registro completo y enfrentamiento legendario tras el Equipo Sombra.
+La aventura incluye selección de protagonista y un prólogo ilustrado según la elección: Adrián conserva su historia y Ailen o Ángel tienen un prólogo conjunto nuevo. También incluye diez zonas, misiones, entrenadores por mundo, rivales, equipo de hasta seis criaturas, Pokédex, tienda, Centro de Criaturas, captura, postgame de registro completo y enfrentamiento legendario tras el Equipo Sombra. Consulta los guiones y las ilustraciones en [`story/`](story/).
 
 ## Vistas previas
 

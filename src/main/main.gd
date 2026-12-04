@@ -65,6 +65,20 @@ const CHARACTER_DATA := {
 	"Ángel": {"starter": "Florita", "type": "Planta", "portrait": "angel_portrait.png", "map": "res://assets/graphics/characters/angel_map.png", "bonus": "Un equipo resistente", "color": Color("#f2c94c")},
 	"Ailen": {"starter": "Burbuja", "type": "Agua", "portrait": "alien_portrait.png", "map": "res://assets/graphics/characters/ailen_map.png", "bonus": "Una Pokébola extra", "color": Color("#4aa3df")}
 }
+const AILEN_ANGEL_STORY_IMAGES := [
+	"res://assets/graphics/story/ailen_angel_1.png",
+	"res://assets/graphics/story/ailen_angel_2.png",
+	"res://assets/graphics/story/ailen_angel_3.png",
+	"res://assets/graphics/story/ailen_angel_4.jpg",
+	"res://assets/graphics/story/ailen_angel_5.png"
+]
+const AILEN_ANGEL_STORY_LINES := [
+	"Una camioneta cargada de cajas deja a Ailen y Ángel frente al laboratorio. Mamá los encarga al Profesor DC y les pide que esperen a Adrián.",
+	"Ailen pregunta por Mew y Mewtwo, desaparecidos de la sala blindada. El Profesor cree que están lejos; ella promete encontrar a Mew y ser la mejor Maestra Pokémon.",
+	"El Profesor presenta a Florita, una criatura verde con flores rosas, y a Burbuja, de tipo Agua. Ailen y Ángel reciben emocionados a sus nuevos compañeros.",
+	"Con su Pokébola en alto, Ángel hace una promesa: «¡Seré el Maestro Pokémon y atraparé a todos los legendarios del mundo!».",
+	"Ailen lo mira orgullosa y el Profesor ríe satisfecho. Con sus nuevos compañeros, la gran aventura de sus sobrinos apenas comienza."
+]
 const ZONE_EVENTS := {
 	"enter": [-1, 5, 10, 15, 19, 24, 26, 30, 34, 36],
 	"capture": [3, 6, 11, 17, 20, -1, -1, 32, -1, -1],
@@ -121,6 +135,7 @@ var world_npcs: Array[Dictionary] = []
 var rng := RandomNumberGenerator.new()
 var world_touch_directions := {"left": false, "right": false, "up": false, "down": false}
 
+var active_story_id := "adrian"
 var story_lines := [
 	"La campana de la escuela acaba de sonar. %s corre hasta el Laboratorio DC: su tío, el Profesor, le espera." ,
 	"—Llegas tarde —dice el Profesor—. Los iniciales ya tienen hogar. Solo queda Llampi, inquieto y todavía sin domar." ,
@@ -310,13 +325,10 @@ func _choose_character(character: String) -> void:
 	selected_character = character
 	starter = str(CHARACTER_DATA[character]["starter"])
 	story_page = 0
-	if character == "Ailen":
-		story_lines[0] = "La campana de la escuela acaba de sonar. Ailen corre al Laboratorio DC para conocer a su nueva compañera."
-		story_lines[1] = "El Profesor le muestra a Burbuja, una criatura de Agua que esperaba a alguien paciente y valiente."
-	elif character == "Ángel":
-		story_lines[0] = "La campana de la escuela acaba de sonar. Ángel corre al Laboratorio DC para conocer a su nuevo compañero."
-		story_lines[1] = "El Profesor le presenta a Florita, una criatura de Planta curiosa y llena de energía."
+	if character == "Ailen" or character == "Ángel":
+		active_story_id = "ailen_angel"
 	else:
+		active_story_id = "adrian"
 		story_lines[0] = "La campana de la escuela acaba de sonar. Adrián corre al Laboratorio DC para ver a su tío, el Profesor DC."
 		story_lines[1] = "—Llegas tarde —dice su tío—. Solo queda Llampi, de Fuego; todavía es un poco salvaje."
 	_save_game()
@@ -329,31 +341,53 @@ func _show_story() -> void:
 	bg.color = Color("#101b2b")
 	bg.size = VIEW_SIZE
 	ui_parent.add_child(bg)
+	var is_ailen_angel_story := active_story_id == "ailen_angel"
+	var page_count := _story_page_count()
 	var story_image := TextureRect.new()
-	story_image.texture = load("res://assets/graphics/story/%d.jpg" % (story_page + 1))
-	story_image.position = Vector2(14, 8)
-	story_image.size = Vector2(292, 105)
 	story_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	story_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	if is_ailen_angel_story:
+		story_image.texture = load(AILEN_ANGEL_STORY_IMAGES[story_page])
+		story_image.position = Vector2(8, 8)
+		story_image.size = Vector2(124, 136)
+		story_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	else:
+		story_image.texture = load("res://assets/graphics/story/%d.jpg" % (story_page + 1))
+		story_image.position = Vector2(14, 8)
+		story_image.size = Vector2(292, 105)
+		story_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	ui_parent.add_child(story_image)
-	var shade := ColorRect.new()
-	shade.position = Vector2(14, 88)
-	shade.size = Vector2(292, 25)
-	shade.color = Color("#101b2b", 0.82)
-	ui_parent.add_child(shade)
-	_label("PRÓLOGO  %d / 7" % (story_page + 1), Vector2(20, 91), Vector2(280, 12), 7, Color("#f2bd51"))
-	_label(story_lines[story_page], Vector2(14, 116), Vector2(292, 34), 8)
-	_button("Saltar", Vector2(8, 8), Vector2(48, 17), _begin_adventure, 7)
+	if is_ailen_angel_story:
+		var text_panel := ColorRect.new()
+		text_panel.position = Vector2(138, 8)
+		text_panel.size = Vector2(174, 136)
+		text_panel.color = Color("#172638")
+		ui_parent.add_child(text_panel)
+		_label("AILEN Y ÁNGEL", Vector2(145, 11), Vector2(105, 12), 7, Color("#f2bd51"))
+		_label("ESCENA %d / %d" % [story_page + 1, page_count], Vector2(145, 26), Vector2(154, 11), 7, Color("#a9d9e8"))
+		_label(AILEN_ANGEL_STORY_LINES[story_page], Vector2(145, 43), Vector2(160, 95), 8)
+		_button("Saltar", Vector2(258, 9), Vector2(48, 17), _begin_adventure, 7)
+	else:
+		var shade := ColorRect.new()
+		shade.position = Vector2(14, 88)
+		shade.size = Vector2(292, 25)
+		shade.color = Color("#101b2b", 0.82)
+		ui_parent.add_child(shade)
+		_label("PRÓLOGO  %d / %d" % [story_page + 1, page_count], Vector2(20, 91), Vector2(280, 12), 7, Color("#f2bd51"))
+		_label(story_lines[story_page], Vector2(14, 116), Vector2(292, 34), 8)
+		_button("Saltar", Vector2(8, 8), Vector2(48, 17), _begin_adventure, 7)
 	if story_page > 0:
 		_button("Atrás", Vector2(52, 154), Vector2(68, 19), _previous_story_page, 7)
-	_button("Continuar" if story_page < 6 else "Entrar al mundo", Vector2(200, 154), Vector2(112, 19), _next_story_page, 7)
+	_button("Continuar" if story_page < page_count - 1 else "Entrar al mundo", Vector2(200, 154), Vector2(112, 19), _next_story_page, 7)
+
+func _story_page_count() -> int:
+	return AILEN_ANGEL_STORY_LINES.size() if active_story_id == "ailen_angel" else story_lines.size()
 
 func _previous_story_page() -> void:
 	story_page = maxi(0, story_page - 1)
 	_show_story()
 
 func _next_story_page() -> void:
-	if story_page < 6:
+	if story_page < _story_page_count() - 1:
 		story_page += 1
 		_show_story()
 	else:

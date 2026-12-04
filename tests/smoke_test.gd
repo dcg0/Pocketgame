@@ -41,6 +41,13 @@ func _run() -> void:
 	for preview_name in ["preview-mundo-remaster.png", "preview-batalla-remaster.png"]:
 		_check(FileAccess.file_exists("res://previews/" + preview_name), "Falta preview: %s" % preview_name)
 
+	var ailen_angel_story_text := _text("res://story/ailen-angel.txt")
+	_check(main_text.contains("AILEN_ANGEL_STORY_IMAGES") and main_text.contains("AILEN_ANGEL_STORY_LINES"), "Falta integrar el prólogo de Ailen y Ángel al visor narrativo")
+	_check(main_text.contains("active_story_id = \"ailen_angel\""), "Ailen y Ángel no usan su prólogo al seleccionarlos")
+	_check(ailen_angel_story_text.contains("¡Yo seré el Maestro Pokémon!"), "Falta el guion completo de Ailen y Ángel")
+	for story_image_name in ["ailen_angel_1.png", "ailen_angel_2.png", "ailen_angel_3.png", "ailen_angel_4.jpg", "ailen_angel_5.png"]:
+		_check(FileAccess.file_exists("res://assets/graphics/story/" + story_image_name), "Falta ilustración de Ailen y Ángel: %s" % story_image_name)
+
 	var records: Array[Dictionary] = CREATURE_DB.all()
 	_check(records.size() >= 100, "El catálogo tiene menos de 100 registros: %d" % records.size())
 	_check(catalog_text.contains("_record(\"Pikachu\""), "Falta Pikachu en el catálogo")
