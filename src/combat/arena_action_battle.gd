@@ -377,11 +377,34 @@ func _fire_enemy_shot() -> void:
 
 
 func _update_shots(delta: float) -> void:
-	for i in range(shots.size() - 1, -1, -1):
+	for i in range(shots.size()):
 		var shot: Dictionary = shots[i]
+		shot["previous_position"] = shot["position"]
 		var step_distance: float = float(shot["speed"]) * delta
 		shot["position"] = shot["position"] + shot["direction"] * step_distance
 		shot["travel"] = float(shot["travel"]) + step_distance
+
+	var cancelled: Dictionary = {}
+	for i in range(shots.size()):
+		if cancelled.has(i):
+			continue
+		var first: Dictionary = shots[i]
+		for j in range(i + 1, shots.size()):
+			if cancelled.has(j):
+				continue
+			var second: Dictionary = shots[j]
+			if first["side"] == second["side"]:
+				continue
+			if _shots_collide(first, second):
+				cancelled[i] = true
+				cancelled[j] = true
+				break
+
+	for i in range(shots.size() - 1, -1, -1):
+		if cancelled.has(i):
+			shots.remove_at(i)
+			continue
+		var shot: Dictionary = shots[i]
 		if shot["side"] == "player" and shot["position"].distance_to(opponent_position) <= 13.0:
 			opponent_hp = maxi(0, opponent_hp - int(shot["damage"]))
 			_spawn_impact(opponent_position, shot["color"], false)
@@ -407,6 +430,22 @@ func _update_shots(delta: float) -> void:
 		elif float(shot["travel"]) >= float(shot["range"]):
 			shots.remove_at(i)
 	_update_hud()
+
+
+func _shots_collide(first: Dictionary, second: Dictionary) -> bool:
+	var first_start: Vector2 = first.get("previous_position", first["position"])
+	var second_start: Vector2 = second.get("previous_position", second["position"])
+	var first_end: Vector2 = first["position"]
+	var second_end: Vector2 = second["position"]
+	var relative_start := first_start - second_start
+	var relative_motion := (first_end - first_start) - (second_end - second_start)
+	var motion_length_squared := relative_motion.length_squared()
+	var closest_time := 0.0
+	if motion_length_squared > 0.0:
+		closest_time = clampf(-relative_start.dot(relative_motion) / motion_length_squared, 0.0, 1.0)
+	var closest_separation := (relative_start + relative_motion * closest_time).length()
+	var contact_distance := float(first["radius"]) + float(second["radius"])
+	return closest_separation <= contact_distance
 
 
 func _spawn_impact(center: Vector2, color: Color, on_player: bool) -> void:

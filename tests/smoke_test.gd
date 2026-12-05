@@ -33,7 +33,7 @@ func _run() -> void:
 	_check(project_text.contains("config/name=\"PoketGame\""), "El título del proyecto no es PoketGame")
 	_check(project_text.contains("config/icon=\"res://assets/graphics/branding/poketgame_app_icon_512.png\""), "El icono del proyecto no usa el emblema adjunto")
 	_check(export_text.contains("package/name=\"PoketGame\"") and export_text.contains("package/unique_name=\"com.dcg0.poketgame\""), "El paquete Android no conserva la identidad pedida")
-	_check(export_text.contains("version/code=3") and export_text.contains("version/name=\"1.2.0\""), "La versión Android no se incrementó para esta actualización")
+	_check(export_text.contains("version/code=5") and export_text.contains("version/name=\"1.2.2\""), "La versión Android no se incrementó para esta actualización")
 	_check(export_text.contains("poketgame_launcher_192.png") and export_text.contains("poketgame_adaptive_foreground_432.png") and export_text.contains("poketgame_adaptive_background_432.png"), "El preset Android no configura el emblema adaptativo")
 	_check(main_text.contains("res://assets/graphics/branding/portada_principal.png"), "La pantalla de inicio no usa la portada actual")
 	_check(project_text.contains("MusicPlayer") and project_text.contains("ScenesManager"), "Faltan autoloads requeridos")

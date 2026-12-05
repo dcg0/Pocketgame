@@ -11,6 +11,21 @@ func _check(condition: bool, message: String) -> void:
 	if not condition:
 		failures.append(message)
 
+func _make_test_shot(side: String, position: Vector2, direction: Vector2 = Vector2.ZERO, speed := 0.0, radius := 3.0) -> Dictionary:
+	return {
+		"side": side,
+		"position": position,
+		"direction": direction,
+		"travel": 0.0,
+		"range": 1000.0,
+		"speed": speed,
+		"damage": 1,
+		"radius": radius,
+		"color": Color.WHITE,
+		"trail": Color.WHITE,
+		"move_name": "Prueba"
+	}
+
 func _run() -> void:
 	var records: Array[Dictionary] = CREATURE_DB.all()
 	var player_profile: Dictionary = records[0].duplicate(true)
@@ -112,6 +127,30 @@ func _run() -> void:
 		_check(float(shots[0]["speed"]) == 118.0, "El proyectil largo del jugador no usa la velocidad reducida")
 		_check(float(shots[1]["speed"]) == 78.0, "El proyectil del rival no usa la velocidad reducida")
 
+	shots.clear()
+	shots.append(_make_test_shot("player", Vector2(180, 40)))
+	shots.append(_make_test_shot("enemy", Vector2(185, 40)))
+	arena.call("_update_shots", 0.016)
+	_check(shots.is_empty(), "Dos proyectiles opuestos que se tocan no desaparecen juntos")
+
+	shots.clear()
+	shots.append(_make_test_shot("player", Vector2(100, 60), Vector2.RIGHT, 120.0))
+	shots.append(_make_test_shot("enemy", Vector2(110, 60), Vector2.LEFT, 120.0))
+	arena.call("_update_shots", 0.1)
+	_check(shots.is_empty(), "Dos proyectiles opuestos rápidos se cruzan sin colisionar")
+
+	shots.clear()
+	shots.append(_make_test_shot("player", Vector2(180, 40)))
+	shots.append(_make_test_shot("enemy", Vector2(250, 40)))
+	arena.call("_update_shots", 0.016)
+	_check(shots.size() == 2, "Dos proyectiles opuestos que no se tocan desaparecen")
+
+	shots.clear()
+	shots.append(_make_test_shot("player", Vector2(180, 40)))
+	shots.append(_make_test_shot("player", Vector2(181, 40)))
+	arena.call("_update_shots", 0.016)
+	_check(shots.size() == 2, "Dos proyectiles del mismo bando no deben cancelarse")
+
 	arena.queue_free()
 	await process_frame
 	var wild_arena: Node2D = arena_script.new()
@@ -130,7 +169,7 @@ func _run() -> void:
 	await process_frame
 
 	if failures.is_empty():
-		print("ARENA BEHAVIOR PASS: HUD despejado, barras superiores, controles inferiores, orientación, movimiento y proyectiles verificados.")
+		print("ARENA BEHAVIOR PASS: HUD despejado, barras superiores, controles inferiores, orientación, movimiento, disparos y colisión entre equipos verificados.")
 		quit(0)
 	else:
 		for failure in failures:
