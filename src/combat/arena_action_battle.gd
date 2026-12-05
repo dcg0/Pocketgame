@@ -4,6 +4,7 @@ class_name ArenaActionBattle
 signal battle_finished(result: Dictionary)
 
 const VIEW_SIZE := Vector2(320, 180)
+const FIELD_BOTTOM := 116.0
 const UI_SFX_PATH := "res://assets/audio/sfx/ui_confirmacion.mp3"
 const IMPACT_SFX_PATH := "res://assets/audio/sfx/impacto_elemental.mp3"
 const SPRITE_SHEET := preload("res://assets/graphics/creatures/sprites_runtime.png")
@@ -29,7 +30,6 @@ var player_max_hp := 1
 var opponent_hp := 1
 var opponent_max_hp := 1
 var elapsed := 0.0
-var intro_timer := 1.8
 var enemy_shot_timer := 0.85
 var sprite_timer := 0.0
 var invulnerable_timer := 0.0
@@ -47,13 +47,9 @@ var opponent_move_speed := 38.0
 var opponent_rng := RandomNumberGenerator.new()
 var battle_over := false
 var emitted := false
-var message := "Muévete, esquiva y elige tu proyectil."
 var layer: CanvasLayer
 var player_bar: ColorRect
 var opponent_bar: ColorRect
-var player_hp_text: Label
-var opponent_hp_text: Label
-var message_label: Label
 var combat_controls: Array[Control] = []
 var direction_controls: Array[Control] = []
 
@@ -72,8 +68,6 @@ func setup(player_data: Dictionary, opponent_data: Dictionary, opponent_level: i
 	opponent_position = Vector2(258, 72)
 	opponent_rng.randomize()
 	_choose_opponent_target()
-	message = _battle_intro_message()
-	intro_timer = 1.8
 	_build_fighters()
 	_build_hud()
 	set_process(true)
@@ -132,31 +126,8 @@ func _build_hud() -> void:
 	layer = CanvasLayer.new()
 	layer.layer = 120
 	add_child(layer)
-	var top_panel := ColorRect.new()
-	top_panel.position = Vector2(0, 0)
-	top_panel.size = Vector2(320, 39)
-	top_panel.color = Color("#111b2b", 0.94)
-	layer.add_child(top_panel)
-	var status_panel := ColorRect.new()
-	status_panel.position = Vector2(5, 39)
-	status_panel.size = Vector2(310, 22)
-	status_panel.color = Color("#101b2b", 0.96)
-	layer.add_child(status_panel)
-
-	var player_name_label := _add_label(str(creature.get("name", "Tu criatura")), Vector2(8, 2), Vector2(138, 14), 9, Color("#fff1cb"))
-	player_name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	var opponent_title := str(opponent.get("name", "Criatura salvaje"))
-	var opponent_name_label := _add_label(opponent_title, Vector2(174, 2), Vector2(138, 14), 9, Color("#fff1cb"))
-	opponent_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	opponent_name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	player_bar = _add_bar(Vector2(8, 17), 112, Color("#6fda77"))
-	opponent_bar = _add_bar(Vector2(200, 17), 112, Color("#edc35d"))
-	player_hp_text = _add_label("", Vector2(8, 24), Vector2(112, 12), 9, Color("#edf3ef"))
-	opponent_hp_text = _add_label("", Vector2(200, 24), Vector2(112, 12), 9, Color("#edf3ef"))
-	message_label = _add_label(message, Vector2(10, 40), Vector2(300, 19), 11, Color("#ffffff"))
-	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	message_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	message_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	player_bar = _add_bar(Vector2(8, 5), 112, Color("#6fda77"))
+	opponent_bar = _add_bar(Vector2(200, 5), 112, Color("#edc35d"))
 
 	_build_dpad()
 	var short_button := _attack_button(_attack_button_text(0), Vector2(88, 144), _projectile_color_for(creature, 0), 0)
@@ -166,30 +137,15 @@ func _build_hud() -> void:
 	combat_controls.append(medium_button)
 	combat_controls.append(long_button)
 	if wild_encounter:
-		var escape := _small_button("Huir", Vector2(270, 51), Vector2(43, 31), Color("#604654"))
+		var escape := _small_button("Huir", Vector2(270, 117), Vector2(43, 25), Color("#604654"))
 		escape.pressed.connect(_escape)
 		combat_controls.append(escape)
-	_set_battle_controls_enabled(false)
 	_update_hud()
-
-func _battle_intro_message() -> String:
-	var opponent_name := str(opponent.get("name", "Criatura desconocida"))
-	if wild_encounter:
-		return "¡Apareció %s salvaje!" % opponent_name
-	var trainer_name := str(opponent.get("trainer_name", ""))
-	if not trainer_name.is_empty():
-		return "¡%s te desafía con %s!" % [trainer_name, opponent_name]
-	return "¡Te enfrentarás a %s!" % opponent_name
-
-func _set_battle_controls_enabled(enabled: bool) -> void:
-	for control in combat_controls + direction_controls:
-		if control is BaseButton:
-			(control as BaseButton).disabled = not enabled
 
 func _choose_opponent_target() -> void:
 	var candidate := opponent_position
 	for _attempt in range(8):
-		candidate = Vector2(opponent_rng.randf_range(56.0, 298.0), opponent_rng.randf_range(56.0, 125.0))
+		candidate = Vector2(opponent_rng.randf_range(56.0, 298.0), opponent_rng.randf_range(30.0, 100.0))
 		if candidate.distance_to(opponent_position) >= 58.0:
 			break
 	opponent_target_position = candidate
@@ -327,12 +283,6 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if battle_over:
 		return
-	var in_intro := intro_timer > 0.0
-	if in_intro:
-		intro_timer = maxf(0.0, intro_timer - delta)
-		if intro_timer <= 0.0:
-			message = "Muévete, esquiva y elige tu proyectil."
-			_set_battle_controls_enabled(true)
 	elapsed += delta
 	sprite_timer += delta
 	invulnerable_timer = maxf(0.0, invulnerable_timer - delta)
@@ -349,10 +299,10 @@ func _process(delta: float) -> void:
 	var keyboard := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var touch := Vector2(float(touch_directions["right"]) - float(touch_directions["left"]), float(touch_directions["down"]) - float(touch_directions["up"]))
 	var movement := (keyboard + touch).limit_length(1.0)
-	if not in_intro and movement.length() > 0.05:
+	if movement.length() > 0.05:
 		player_position += movement * 108.0 * delta
 		player_position.x = clampf(player_position.x, 18.0, 222.0)
-		player_position.y = clampf(player_position.y, 49.0, 124.0)
+		player_position.y = clampf(player_position.y, 26.0, 102.0)
 	player_sprite.position = player_position
 	player_sprite.modulate = Color("#ffffff") if player_hit_flash <= 0.0 or int(elapsed * 35.0) % 2 == 0 else Color("#ff6f6f")
 	_update_opponent_movement(delta)
@@ -363,11 +313,10 @@ func _process(delta: float) -> void:
 			player_sprite.frame_coords.x = _sprite_group(creature) * 3 + posmod(player_sprite.frame_coords.x + 1, 3)
 		if opponent_sprite.hframes > 1:
 			opponent_sprite.frame_coords.x = _sprite_group(opponent, true) * 3 + posmod(opponent_sprite.frame_coords.x + 1, 3)
-	if not in_intro:
-		enemy_shot_timer -= delta
-		if enemy_shot_timer <= 0.0:
-			_fire_enemy_shot()
-			enemy_shot_timer = 1.2 if wild_encounter else 1.05
+	enemy_shot_timer -= delta
+	if enemy_shot_timer <= 0.0:
+		_fire_enemy_shot()
+		enemy_shot_timer = 1.2 if wild_encounter else 1.05
 	_update_shots(delta)
 	_update_hud()
 	queue_redraw()
@@ -378,7 +327,7 @@ func _update_opponent_movement(delta: float) -> void:
 		_choose_opponent_target()
 	opponent_position = opponent_position.move_toward(opponent_target_position, opponent_move_speed * delta)
 	opponent_position.x = clampf(opponent_position.x, 56.0, 298.0)
-	opponent_position.y = clampf(opponent_position.y, 56.0, 125.0)
+	opponent_position.y = clampf(opponent_position.y, 26.0, 102.0)
 	opponent_sprite.position = opponent_position
 	_update_fighter_orientations()
 
@@ -392,7 +341,7 @@ func _update_fighter_orientations() -> void:
 
 
 func _fire_player_shot(index: int) -> void:
-	if battle_over or intro_timer > 0.0 or index < 0 or index >= SHOT_SPECS.size() or float(cooldowns[index]) > 0.0:
+	if battle_over or index < 0 or index >= SHOT_SPECS.size() or float(cooldowns[index]) > 0.0:
 		return
 	var spec: Dictionary = SHOT_SPECS[index]
 	var move: Dictionary = _move_profile_for(creature, index)
@@ -408,9 +357,6 @@ func _fire_player_shot(index: int) -> void:
 		"move_name": move_name
 	})
 	cooldowns[index] = float(spec["cooldown"])
-	message = "%s usa %s · alcance %d px." % [creature.get("name", "Tu criatura"), move_name, int(spec["range"])]
-	if is_instance_valid(message_label):
-		message_label.text = message
 	queue_redraw()
 
 func _fire_enemy_shot() -> void:
@@ -441,7 +387,6 @@ func _update_shots(delta: float) -> void:
 			_spawn_impact(opponent_position, shot["color"], false)
 			opponent_hit_flash = 0.18
 			_play_impact_sound()
-			message = "%s recibió %d de daño con %s." % [opponent.get("name", "Rival"), shot["damage"], shot.get("move_name", "tu movimiento")]
 			shots.remove_at(i)
 			if opponent_hp <= 0:
 				shots.clear()
@@ -454,7 +399,6 @@ func _update_shots(delta: float) -> void:
 			_play_impact_sound()
 			creature["hp"] = player_hp
 			invulnerable_timer = 0.58
-			message = "%s usó %s: perdiste %d PS. ¡Esquiva!" % [opponent.get("name", "El rival"), shot.get("move_name", "un ataque"), shot["damage"]]
 			shots.remove_at(i)
 			if player_hp <= 0:
 				creature["hp"] = 0
@@ -478,20 +422,16 @@ func _on_opponent_defeated() -> void:
 	set_process(false)
 	for control in combat_controls + direction_controls:
 		control.hide()
-	message = "¡Victoria! La arena queda en silencio."
-	if is_instance_valid(message_label):
-		message_label.text = message
-		message_label.hide()
 	if wild_encounter:
 		_show_capture_options()
 	else:
-		var title := _add_label("¡VICTORIA!", Vector2(99, 126), Vector2(135, 17), 12, Color("#ffe29a"))
+		var title := _add_label("¡VICTORIA!", Vector2(99, 119), Vector2(135, 17), 12, Color("#ffe29a"))
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var done := _small_button("Continuar", Vector2(118, 149), Vector2(88, 31), Color("#526447"))
 		done.pressed.connect(func(): _emit_result("win"))
 
 func _show_capture_options() -> void:
-	var title := _add_label("¡Criatura derrotada!", Vector2(82, 112), Vector2(154, 16), 9, Color("#ffe29a"))
+	var title := _add_label("¡Criatura derrotada!", Vector2(82, 118), Vector2(154, 16), 9, Color("#ffe29a"))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var capture := _small_button("Pokébola", Vector2(105, 149), Vector2(91, 31), Color("#526447"))
 	capture.disabled = not capture_allowed
@@ -500,7 +440,7 @@ func _show_capture_options() -> void:
 	var release := _small_button("Dejar ir", Vector2(203, 149), Vector2(82, 31), Color("#4a5261"))
 	release.pressed.connect(func(): _emit_result("win"))
 	if not capture_allowed:
-		var note := _add_label("Equipo lleno o sin Pokébolas", Vector2(78, 132), Vector2(230, 14), 6, Color("#f3d7d2"))
+		var note := _add_label("Equipo lleno o sin Pokébolas", Vector2(78, 133), Vector2(230, 14), 6, Color("#f3d7d2"))
 		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _escape() -> void:
@@ -518,10 +458,6 @@ func _update_hud() -> void:
 		return
 	player_bar.size.x = 110.0 * clampf(float(player_hp) / float(player_max_hp), 0.0, 1.0)
 	opponent_bar.size.x = 110.0 * clampf(float(opponent_hp) / float(opponent_max_hp), 0.0, 1.0)
-	player_hp_text.text = "PS %d / %d" % [player_hp, player_max_hp]
-	opponent_hp_text.text = "PS %d / %d" % [opponent_hp, opponent_max_hp]
-	if is_instance_valid(message_label):
-		message_label.text = message
 
 
 func _draw() -> void:
@@ -532,12 +468,12 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Color("#192a35"), true)
 	if arena_texture:
 		var texture_size := arena_texture.get_size()
-		var field_size := Vector2(VIEW_SIZE.x, 140.0)
+		var field_size := Vector2(VIEW_SIZE.x, FIELD_BOTTOM)
 		var scale_factor := maxf(field_size.x / texture_size.x, field_size.y / texture_size.y)
 		var draw_size := texture_size * scale_factor
 		var draw_origin := (field_size - draw_size) * 0.5
 		draw_texture_rect(arena_texture, Rect2(draw_origin, draw_size), false, Color(1, 1, 1, 0.58))
-	draw_rect(Rect2(Vector2.ZERO, Vector2(VIEW_SIZE.x, 140.0)), Color("#152333", 0.3), true)
+	draw_rect(Rect2(Vector2.ZERO, Vector2(VIEW_SIZE.x, FIELD_BOTTOM)), Color("#152333", 0.3), true)
 	_draw_flat_ellipse(Vector2(player_position.x, player_position.y + 14), Vector2(16, 4), Color(0, 0, 0, 0.35))
 	_draw_flat_ellipse(Vector2(opponent_position.x, opponent_position.y + 15), Vector2(18, 5), Color(0, 0, 0, 0.38))
 	for shot in shots:
@@ -555,12 +491,12 @@ func _draw() -> void:
 		var spark_color: Color = spark["color"]
 		draw_line(spark_pos, spark_pos - spark["direction"] * (7.0 * (1.0 - progress)), Color(spark_color, 1.0 - progress), 1.5, true)
 	if impact_flash > 0.0:
-		draw_rect(Rect2(Vector2.ZERO, Vector2(VIEW_SIZE.x, 140.0)), Color(1.0, 0.92, 0.62, impact_flash * 1.8), true)
+		draw_rect(Rect2(Vector2.ZERO, Vector2(VIEW_SIZE.x, FIELD_BOTTOM)), Color(1.0, 0.92, 0.62, impact_flash * 1.8), true)
 	if invulnerable_timer > 0.0:
 		draw_circle(player_position, 12.0, Color(0.45, 0.85, 1.0, 0.18))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	draw_rect(Rect2(0, 140, VIEW_SIZE.x, 40), Color("#101b2b", 0.98), true)
-	draw_line(Vector2(0, 140), Vector2(VIEW_SIZE.x, 140), Color("#8196a8", 0.82), 1.0, true)
+	draw_rect(Rect2(0, FIELD_BOTTOM, VIEW_SIZE.x, VIEW_SIZE.y - FIELD_BOTTOM), Color("#101b2b", 0.98), true)
+	draw_line(Vector2(0, FIELD_BOTTOM), Vector2(VIEW_SIZE.x, FIELD_BOTTOM), Color("#8196a8", 0.82), 1.0, true)
 
 
 func _draw_flat_ellipse(center: Vector2, radii: Vector2, color: Color) -> void:

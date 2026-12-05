@@ -22,6 +22,7 @@ func _run() -> void:
 	if arena_script == null:
 		quit(1)
 		return
+
 	var arena: Node2D = arena_script.new()
 	root.add_child(arena)
 	arena.setup(player_profile, opponent_profile, 5, "res://assets/graphics/arenas/arena1.png", false, false)
@@ -30,6 +31,24 @@ func _run() -> void:
 	var opponent_sprite := arena.get("opponent_sprite") as Sprite2D
 	_check(is_instance_valid(player_sprite) and player_sprite.flip_h, "El jugador no mira hacia la derecha al iniciar")
 	_check(is_instance_valid(opponent_sprite) and not opponent_sprite.flip_h, "El rival no mira hacia la izquierda al iniciar")
+
+	var hud_layer := arena.get("layer") as CanvasLayer
+	var health_bar_rects: Array[ColorRect] = []
+	var hud_labels := 0
+	var hud_buttons := 0
+	for hud_node in hud_layer.get_children():
+		if hud_node is Label:
+			hud_labels += 1
+		elif hud_node is ColorRect:
+			health_bar_rects.append(hud_node as ColorRect)
+			_check((hud_node as ColorRect).position.y + (hud_node as ColorRect).size.y <= 10.0, "Una barra de vida ocupa demasiada altura")
+		elif hud_node is Button:
+			hud_buttons += 1
+			_check((hud_node as Button).position.y >= 116.0, "Un botón de combate invade el campo de batalla")
+	_check(hud_labels == 0, "El HUD todavía coloca texto encima de la arena")
+	_check(health_bar_rects.size() == 4, "El HUD debe mostrar solamente dos barras de vida")
+	_check(hud_buttons == 7, "Los controles de movimiento y ataque no están completos")
+
 	for custom_name in ["Llampi", "Burbuja", "Florita"]:
 		var custom_profile: Dictionary = {}
 		for record in records:
@@ -50,24 +69,18 @@ func _run() -> void:
 		_check(not custom_rival.flip_h, "%s como rival debe mirar hacia el jugador" % custom_name)
 		custom_player.free()
 		custom_rival.free()
-	_check(str(arena.get("message")).contains("Entrenadora de prueba"), "La presentación inicial no identifica al entrenador")
-	_check(str(arena.get("message")).contains("Rival de prueba"), "La presentación inicial no identifica al contrincante")
 
 	var controls: Array = arena.get("combat_controls") + arena.get("direction_controls")
-	var controls_blocked := true
+	var controls_ready := true
 	for control in controls:
-		if not control.disabled:
-			controls_blocked = false
-	_check(controls_blocked, "Los controles deben esperar a que termine la presentación")
+		if control.disabled:
+			controls_ready = false
+	_check(controls_ready, "Los controles deben estar activos sin una presentación que cubra la arena")
 
 	var start_position: Vector2 = arena.get("opponent_position")
 	arena.call("_process", 1.0)
 	var first_position: Vector2 = arena.get("opponent_position")
 	_check(first_position.distance_to(start_position) >= 20.0, "La IA no empezó a moverse durante la batalla")
-	_check(float(arena.get("intro_timer")) > 0.0, "La presentación terminó antes del tiempo previsto")
-	arena.call("_process", 1.0)
-	_check(float(arena.get("intro_timer")) == 0.0, "La presentación no terminó después de 2 segundos simulados")
-	_check(str(arena.get("message")).contains("Muévete"), "El mensaje de combate no cambió al terminar la presentación")
 
 	var touch_directions: Dictionary = arena.get("touch_directions")
 	touch_directions["right"] = true
@@ -90,9 +103,10 @@ func _run() -> void:
 	arena.call("_update_opponent_movement", 0.01)
 	_check(opponent_sprite.flip_h, "El rival situado a la izquierda del jugador debe mirar a la derecha")
 
+	var shots: Array = arena.get("shots")
+	shots.clear()
 	arena.call("_fire_player_shot", 2)
 	arena.call("_fire_enemy_shot")
-	var shots: Array = arena.get("shots")
 	_check(shots.size() == 2, "No se crearon los dos proyectiles de prueba")
 	if shots.size() == 2:
 		_check(float(shots[0]["speed"]) == 118.0, "El proyectil largo del jugador no usa la velocidad reducida")
@@ -100,8 +114,23 @@ func _run() -> void:
 
 	arena.queue_free()
 	await process_frame
+	var wild_arena: Node2D = arena_script.new()
+	root.add_child(wild_arena)
+	wild_arena.setup(player_profile, opponent_profile, 5, "res://assets/graphics/arenas/arena1.png", true, true)
+	var escape_button: Button
+	for hud_node in (wild_arena.get("layer") as CanvasLayer).get_children():
+		if hud_node is Button:
+			_check((hud_node as Button).position.y >= 116.0, "Un botón de combate salvaje invade el campo")
+			if (hud_node as Button).text == "Huir":
+				escape_button = hud_node as Button
+	_check(is_instance_valid(escape_button), "El botón táctil para huir no está disponible")
+	if is_instance_valid(escape_button):
+		_check(escape_button.position.y >= 116.0, "El botón Huir tapa la arena")
+	wild_arena.queue_free()
+	await process_frame
+
 	if failures.is_empty():
-		print("ARENA BEHAVIOR PASS: orientación, presentación, movimiento autónomo, controles y proyectiles verificados.")
+		print("ARENA BEHAVIOR PASS: HUD despejado, barras superiores, controles inferiores, orientación, movimiento y proyectiles verificados.")
 		quit(0)
 	else:
 		for failure in failures:
