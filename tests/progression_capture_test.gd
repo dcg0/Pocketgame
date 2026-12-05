@@ -16,6 +16,25 @@ func _has_member(game: Node, creature_name: String) -> bool:
 			return true
 	return false
 
+func _check_team_member_sprite(game: Node, arena: Node2D, creature_name: String) -> void:
+	if not is_instance_valid(arena):
+		return
+	var member: Dictionary = {}
+	for candidate in game.get("team"):
+		if str(candidate.get("name", "")) == creature_name:
+			member = candidate
+			break
+	_check(not member.is_empty(), "%s no quedó disponible en el equipo" % creature_name)
+	if member.is_empty():
+		return
+	var sprite := Sprite2D.new()
+	arena.call("_configure_fighter_sprite", sprite, member, false)
+	var expected_path := CREATURE_DB.sprite_path_for_name(creature_name)
+	if expected_path.is_empty():
+		expected_path = CREATURE_DB.sprite_path_for_index(int(member.get("sprite_index", -1)))
+	_check(not expected_path.is_empty() and sprite.texture != null and sprite.texture.resource_path == expected_path, "%s no puede cargar su sprite desde el equipo en combate" % creature_name)
+	sprite.free()
+
 func _reset_team(game: Node) -> void:
 	var team: Array = game.get("team")
 	team.clear()
@@ -28,7 +47,7 @@ func _submit(game: Node, field: LineEdit, code: String) -> void:
 
 func _check_dialog_hides_codes(feedback: Label) -> void:
 	var message := feedback.text.to_lower()
-	for secret in ["000", "123", "angelin cara de calcetin"]:
+	for secret in ["000", "123", "111", "321", "789", "angelin cara de calcetin"]:
 		_check(not message.contains(secret), "Un diálogo reveló un código secreto")
 
 func _run() -> void:
@@ -41,11 +60,12 @@ func _run() -> void:
 	root.add_child(game)
 	await process_frame
 	var arena_script := load("res://src/combat/arena_action_battle.gd") as GDScript
+	var arena: Node2D
 	_check(arena_script != null, "No se pudo cargar la arena para validar sprites")
 	if arena_script != null:
-		var arena: Node2D = arena_script.new()
+		arena = arena_script.new()
 		var records: Array[Dictionary] = CREATURE_DB.all()
-		for special_name in ["Pikachu", "Mew", "Mewtwo"]:
+		for special_name in ["Pikachu", "Mew", "Mewtwo", "DC", "CD"]:
 			var profile: Dictionary = {}
 			for record in records:
 				if str(record.get("name", "")) == special_name:
@@ -61,7 +81,6 @@ func _run() -> void:
 				arena.call("_configure_fighter_sprite", fighter, profile, false)
 				_check(fighter.texture != null and fighter.texture.resource_path == sprite_path, "La arena no asigna el sprite de %s" % special_name)
 				fighter.free()
-		arena.free()
 	var field := LineEdit.new()
 	var feedback := Label.new()
 	game.add_child(field)
@@ -70,6 +89,8 @@ func _run() -> void:
 	game.set("professor_code_feedback", feedback)
 	_reset_team(game)
 	game.set("selected_character", "Ailen")
+	game.set("mew_unlocked", false)
+	game.set("mewtwo_unlocked", false)
 	game.set("battle_wins", 19)
 	_submit(game, field, "000")
 	_check_dialog_hides_codes(feedback)
@@ -81,6 +102,7 @@ func _run() -> void:
 	_submit(game, field, "000")
 	_check_dialog_hides_codes(feedback)
 	_check(bool(game.get("mew_unlocked")) and _has_member(game, "Mew"), "Ailen no obtuvo Mew después de veinte victorias y su código")
+	_check_team_member_sprite(game, arena, "Mew")
 	_check(not bool(game.get("mewtwo_unlocked")) and not _has_member(game, "Mewtwo"), "Ailen pudo obtener Mewtwo")
 
 	_reset_team(game)
@@ -98,6 +120,7 @@ func _run() -> void:
 	_submit(game, field, "123")
 	_check_dialog_hides_codes(feedback)
 	_check(bool(game.get("mewtwo_unlocked")) and _has_member(game, "Mewtwo"), "Adrián no obtuvo Mewtwo después de veinte victorias y su código")
+	_check_team_member_sprite(game, arena, "Mewtwo")
 	_check(not bool(game.get("mew_unlocked")) and not _has_member(game, "Mew"), "Adrián pudo obtener Mew")
 
 	_reset_team(game)
@@ -111,19 +134,85 @@ func _run() -> void:
 	_check_dialog_hides_codes(feedback)
 	_check(not bool(game.get("mew_unlocked")) and not bool(game.get("mewtwo_unlocked")), "Ángel obtuvo un legendario reservado a otro protagonista")
 
+	for protagonist in ["Adrián", "Ailen", "Ángel"]:
+		_reset_team(game)
+		game.set("selected_character", protagonist)
+		game.set("pikachu_unlocked", false)
+		game.set("wild_capture_count", 2)
+		_submit(game, field, "111")
+		_check_dialog_hides_codes(feedback)
+		_check(not bool(game.get("pikachu_unlocked")) and not _has_member(game, "Pikachu"), "%s desbloqueó Pikachu antes de tres capturas" % protagonist)
+		game.set("wild_capture_count", 3)
+		_submit(game, field, "angelin cara de calcetin")
+		_check_dialog_hides_codes(feedback)
+		_check(not bool(game.get("pikachu_unlocked")) and not _has_member(game, "Pikachu"), "La clave anterior de Pikachu todavía funciona para %s" % protagonist)
+		_submit(game, field, "111")
+		_check_dialog_hides_codes(feedback)
+		_check(bool(game.get("pikachu_unlocked")) and _has_member(game, "Pikachu"), "%s no obtuvo Pikachu tras tres capturas y la clave nueva" % protagonist)
+		_check_team_member_sprite(game, arena, "Pikachu")
+
+	for protagonist in ["Adrián", "Ailen", "Ángel"]:
+		_reset_team(game)
+		game.set("selected_character", protagonist)
+		game.set("dc_unlocked", false)
+		game.set("battle_wins", 0)
+		game.set("wild_capture_count", 0)
+		_submit(game, field, "312")
+		_check(not bool(game.get("dc_unlocked")) and not _has_member(game, "DC"), "DC aceptó una clave incorrecta para %s" % protagonist)
+		_submit(game, field, "321")
+		_check_dialog_hides_codes(feedback)
+		_check(bool(game.get("dc_unlocked")) and _has_member(game, "DC"), "%s no obtuvo DC con 321 sin requisitos de progreso" % protagonist)
+		_check(game.get("seen_creatures").has("DC") and game.get("caught_creatures").has("DC"), "DC no quedó registrado en el Pokédex")
+		_check_team_member_sprite(game, arena, "DC")
+
+	for protagonist in ["Adrián", "Ailen", "Ángel"]:
+		_reset_team(game)
+		game.set("selected_character", protagonist)
+		game.set("cd_unlocked", false)
+		game.set("battle_wins", 0)
+		game.set("wild_capture_count", 0)
+		(game.get("seen_creatures") as Array).erase("CD")
+		(game.get("caught_creatures") as Array).erase("CD")
+		_submit(game, field, "987")
+		_check(not bool(game.get("cd_unlocked")) and not _has_member(game, "CD"), "CD aceptó una clave incorrecta para %s" % protagonist)
+		_submit(game, field, "789")
+		_check_dialog_hides_codes(feedback)
+		_check(bool(game.get("cd_unlocked")) and _has_member(game, "CD"), "%s no obtuvo CD con 789 sin requisitos de progreso" % protagonist)
+		_check(game.get("seen_creatures").has("CD") and game.get("caught_creatures").has("CD"), "CD no quedó registrado en el Pokédex")
+		_check_team_member_sprite(game, arena, "CD")
+
 	_reset_team(game)
-	game.set("pikachu_unlocked", false)
-	game.set("wild_capture_count", 2)
-	_submit(game, field, "angelin cara de calcetin")
-	_check_dialog_hides_codes(feedback)
-	_check(not bool(game.get("pikachu_unlocked")) and not _has_member(game, "Pikachu"), "Pikachu se desbloqueó antes de tres capturas")
-	game.set("wild_capture_count", 3)
-	_submit(game, field, "angelin cara de calcetin")
-	_check_dialog_hides_codes(feedback)
-	_check(bool(game.get("pikachu_unlocked")) and _has_member(game, "Pikachu"), "El protagonista no obtuvo Pikachu tras tres capturas y la clave")
+	game.set("selected_character", "Ángel")
+	game.set("dc_unlocked", false)
+	game.set("battle_wins", 0)
+	game.set("wild_capture_count", 0)
+	var full_team: Array = game.get("team")
+	for member_index in range(5):
+		full_team.append(game.call("_make_creature", "Aliado %d" % member_index, "Normal", "Placaje", "Eco", 4))
+	_submit(game, field, "321")
+	_check(bool(game.get("dc_unlocked")) and not _has_member(game, "DC") and str(game.get("phase")) == "dc_swap", "DC no quedó desbloqueado y pendiente de intercambio con el equipo lleno")
+	game.call("_replace_with_dc", 2)
+	_check(_has_member(game, "DC") and int(game.get("active_index")) == 2, "No se pudo incorporar y seleccionar a DC al intercambiar un compañero")
+	_check_team_member_sprite(game, arena, "DC")
+
+	_reset_team(game)
+	game.set("selected_character", "Ailen")
+	game.set("cd_unlocked", false)
+	game.set("battle_wins", 0)
+	game.set("wild_capture_count", 0)
+	var full_cd_team: Array = game.get("team")
+	for cd_member_index in range(5):
+		full_cd_team.append(game.call("_make_creature", "Aliado CD %d" % cd_member_index, "Normal", "Placaje", "Eco", 4))
+	_submit(game, field, "789")
+	_check(bool(game.get("cd_unlocked")) and not _has_member(game, "CD") and str(game.get("phase")) == "cd_swap", "CD no quedó pendiente de intercambio con el equipo lleno")
+	game.call("_replace_with_cd", 2)
+	_check(_has_member(game, "CD") and int(game.get("active_index")) == 2, "No se pudo incorporar y seleccionar a CD al intercambiar un compañero")
+	_check_team_member_sprite(game, arena, "CD")
 
 	_reset_team(game)
 	game.set("selected_character", "Adrián")
+	game.set("dc_unlocked", false)
+	game.set("cd_unlocked", false)
 	game.set("wild_capture_count", 2)
 	game.set("battle_wins", 0)
 	game.set("encounter_kind", "wild")
@@ -148,10 +237,12 @@ func _run() -> void:
 	_check(int(game.get("wild_capture_count")) == captures_before and int(game.get("battle_wins")) == wins_before, "Se registró una captura o victoria inválida")
 	_check(not _has_member(game, "Pokémon de prueba"), "Se capturó un Pokémon de entrenador")
 
+	if is_instance_valid(arena):
+		arena.free()
 	game.queue_free()
 	await process_frame
 	if failures.is_empty():
-		print("PROGRESSION/CAPTURE PASS: códigos exclusivos, límites 20/3 y captura salvaje validados.")
+		print("PROGRESSION/CAPTURE PASS: códigos exclusivos, DC/CD, límites 20/3, sprites y captura salvaje validados.")
 		quit(0)
 	else:
 		for failure in failures:

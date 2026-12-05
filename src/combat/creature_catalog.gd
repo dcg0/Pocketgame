@@ -52,6 +52,12 @@ static func all() -> Array[Dictionary]:
 	var mewtwo_record := _record("Mewtwo", "Psíquico", "Especial", "legendaria", ["Pulso psíquico", "Onda mental"])
 	mewtwo_record["sprite_path"] = sprite_path_for_name("Mewtwo")
 	records.append(mewtwo_record)
+	var dc_record := _record("DC", "Dragón", "Especial", "legendaria", ["Llama azul", "Garra oscura"])
+	dc_record["sprite_path"] = sprite_path_for_name("DC")
+	records.append(dc_record)
+	var cd_record := _record("CD", "Acero", "Especial", "legendaria", ["Filo lunar", "Golpe celestial"])
+	cd_record["sprite_path"] = sprite_path_for_name("CD")
+	records.append(cd_record)
 	for sprite_index in range(94):
 		var habitat: String = HABITATS[sprite_index % HABITATS.size()]
 		var element: String = EXTRA_TYPES[sprite_index % EXTRA_TYPES.size()]
@@ -84,6 +90,10 @@ static func sprite_path_for_name(creature_name: String) -> String:
 			return CUSTOM_SPRITE_DIRECTORY + "mew.png"
 		"Mewtwo":
 			return CUSTOM_SPRITE_DIRECTORY + "mewtwo.png"
+		"DC":
+			return CUSTOM_SPRITE_DIRECTORY + "dc.png"
+		"CD":
+			return CUSTOM_SPRITE_DIRECTORY + "cd.png"
 		_:
 			return ""
 

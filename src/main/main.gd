@@ -15,9 +15,11 @@ const BATTLE_MUSIC_PATH := "res://assets/audio/music/arena_combate.mp3"
 const UI_SFX_PATH := "res://assets/audio/sfx/ui_confirmacion.mp3"
 const IMPACT_SFX_PATH := "res://assets/audio/sfx/impacto_elemental.mp3"
 const CAPTURE_SFX_PATH := "res://assets/audio/sfx/captura_exitosa.mp3"
-const SAVE_VERSION := 3
+const SAVE_VERSION := 5
 const TOTAL_MAIN_MISSIONS := 42
-const PIKACHU_SECRET_CODE := "angelin cara de calcetin"
+const PIKACHU_SECRET_CODE := "111"
+const DC_SECRET_CODE := "321"
+const CD_SECRET_CODE := "789"
 const AILEN_MEW_SECRET_CODE := "000"
 const ADRIAN_MEWTWO_SECRET_CODE := "123"
 const SECRET_BATTLE_REQUIREMENT := 20
@@ -197,6 +199,8 @@ var enemy_level := 3
 var active_index := 0
 var team: Array[Dictionary] = []
 var pikachu_unlocked := false
+var dc_unlocked := false
+var cd_unlocked := false
 var mew_unlocked := false
 var mewtwo_unlocked := false
 var battle_wins := 0
@@ -624,6 +628,8 @@ func _begin_adventure() -> void:
 	active_index = 0
 	team.clear()
 	pikachu_unlocked = false
+	dc_unlocked = false
+	cd_unlocked = false
 	mew_unlocked = false
 	mewtwo_unlocked = false
 	battle_wins = 0
@@ -698,6 +704,8 @@ func _save_game() -> void:
 	cfg.set_value("game", "active_index", active_index)
 	cfg.set_value("game", "team", team)
 	cfg.set_value("game", "pikachu_unlocked", pikachu_unlocked)
+	cfg.set_value("game", "dc_unlocked", dc_unlocked)
+	cfg.set_value("game", "cd_unlocked", cd_unlocked)
 	cfg.set_value("game", "mew_unlocked", mew_unlocked)
 	cfg.set_value("game", "mewtwo_unlocked", mewtwo_unlocked)
 	cfg.set_value("game", "battle_wins", battle_wins)
@@ -742,6 +750,8 @@ func _load_game() -> bool:
 	if team.is_empty():
 		return false
 	pikachu_unlocked = bool(cfg.get_value("game", "pikachu_unlocked", false))
+	dc_unlocked = bool(cfg.get_value("game", "dc_unlocked", false))
+	cd_unlocked = bool(cfg.get_value("game", "cd_unlocked", false))
 	mew_unlocked = bool(cfg.get_value("game", "mew_unlocked", false))
 	mewtwo_unlocked = bool(cfg.get_value("game", "mewtwo_unlocked", false))
 	var legacy_secret_unlocked := bool(cfg.get_value("game", "legendary_secret_unlocked", false))
@@ -782,6 +792,12 @@ func _load_game() -> bool:
 	if not pikachu_unlocked:
 		team = _remove_creature_from_team(team, "Pikachu")
 		caught_creatures.erase("Pikachu")
+	if not dc_unlocked:
+		team = _remove_creature_from_team(team, "DC")
+		caught_creatures.erase("DC")
+	if not cd_unlocked:
+		team = _remove_creature_from_team(team, "CD")
+		caught_creatures.erase("CD")
 	if team.is_empty():
 		return false
 	active_index = clampi(active_index, 0, team.size() - 1)
@@ -799,7 +815,7 @@ func _load_game() -> bool:
 
 func _legacy_wild_capture_count() -> int:
 	var legacy_captures := caught_creatures.duplicate()
-	for gifted_name in [starter, "Pikachu", "Mew", "Mewtwo"]:
+	for gifted_name in [starter, "Pikachu", "DC", "CD", "Mew", "Mewtwo"]:
 		legacy_captures.erase(gifted_name)
 	return legacy_captures.size()
 
@@ -1304,6 +1320,30 @@ func _redeem_professor_code() -> void:
 		else:
 			_show_pikachu_swap_menu()
 		return
+	if submitted == DC_SECRET_CODE:
+		dc_unlocked = true
+		if not seen_creatures.has("DC"):
+			seen_creatures.append("DC")
+		_save_game()
+		if _team_contains("DC"):
+			_show_world("DC ya forma parte de tu equipo.")
+		elif team.size() < 6:
+			_add_dc_to_team()
+		else:
+			_show_dc_swap_menu()
+		return
+	if submitted == CD_SECRET_CODE:
+		cd_unlocked = true
+		if not seen_creatures.has("CD"):
+			seen_creatures.append("CD")
+		_save_game()
+		if _team_contains("CD"):
+			_show_world("CD ya forma parte de tu equipo.")
+		elif team.size() < 6:
+			_add_cd_to_team()
+		else:
+			_show_cd_swap_menu()
+		return
 	if submitted == AILEN_MEW_SECRET_CODE and selected_character == "Ailen":
 		if battle_wins < SECRET_BATTLE_REQUIREMENT:
 			professor_code_feedback.text = "Aún necesitas ganar veinte batallas."
@@ -1400,6 +1440,72 @@ func _team_contains(creature_name: String) -> bool:
 		if str(member.get("name", "")) == creature_name:
 			return true
 	return false
+
+func _add_dc_to_team() -> void:
+	if _team_contains("DC") or team.size() >= 6:
+		return
+	team.append(_make_creature_with_sprite("DC", "Dragón", "Llama azul", "Garra oscura", 12, -1))
+	_mark_captured_seen("DC")
+	_save_game()
+	_show_world("¡DC se unió a tu equipo! Ya puedes usarlo en las batallas.")
+
+func _show_dc_swap_menu() -> void:
+	phase = "dc_swap"
+	_clear_ui()
+	var bg := ColorRect.new()
+	bg.color = Color("#152236")
+	bg.size = VIEW_SIZE
+	ui_parent.add_child(bg)
+	_label("EQUIPO COMPLETO", Vector2(0, 7), Vector2(320, 18), 13, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("Elige a quién cambiar por DC:", Vector2(15, 25), Vector2(290, 14), 7, Color("#d9e6e8"))
+	for i in range(team.size()):
+		var member: Dictionary = team[i]
+		var row := "%s · Nv.%d · %d/%d PS" % [member.get("name", "Criatura"), member.get("level", 1), member.get("hp", 0), member.get("max_hp", 1)]
+		_button(row, Vector2(17, 41 + i * 17), Vector2(286, 15), Callable(self, "_replace_with_dc").bind(i), 6)
+	_button("Cancelar", Vector2(104, 151), Vector2(112, 19), _return_to_world, 7)
+
+func _replace_with_dc(index: int) -> void:
+	if index < 0 or index >= team.size() or not dc_unlocked:
+		return
+	var replaced_name := str(team[index].get("name", "Criatura"))
+	team[index] = _make_creature_with_sprite("DC", "Dragón", "Llama azul", "Garra oscura", 12, -1)
+	active_index = index
+	_mark_captured_seen("DC")
+	_save_game()
+	_show_world("DC se unió al equipo en lugar de %s. Ya puedes usarlo en las batallas." % replaced_name)
+
+func _add_cd_to_team() -> void:
+	if _team_contains("CD") or team.size() >= 6:
+		return
+	team.append(_make_creature_with_sprite("CD", "Acero", "Filo lunar", "Golpe celestial", 12, -1))
+	_mark_captured_seen("CD")
+	_save_game()
+	_show_world("¡CD se unió a tu equipo! Ya puedes usarlo en las batallas.")
+
+func _show_cd_swap_menu() -> void:
+	phase = "cd_swap"
+	_clear_ui()
+	var bg := ColorRect.new()
+	bg.color = Color("#152236")
+	bg.size = VIEW_SIZE
+	ui_parent.add_child(bg)
+	_label("EQUIPO COMPLETO", Vector2(0, 7), Vector2(320, 18), 13, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("Elige a quién cambiar por CD:", Vector2(15, 25), Vector2(290, 14), 7, Color("#d9e6e8"))
+	for i in range(team.size()):
+		var member: Dictionary = team[i]
+		var row := "%s · Nv.%d · %d/%d PS" % [member.get("name", "Criatura"), member.get("level", 1), member.get("hp", 0), member.get("max_hp", 1)]
+		_button(row, Vector2(17, 41 + i * 17), Vector2(286, 15), Callable(self, "_replace_with_cd").bind(i), 6)
+	_button("Cancelar", Vector2(104, 151), Vector2(112, 19), _return_to_world, 7)
+
+func _replace_with_cd(index: int) -> void:
+	if index < 0 or index >= team.size() or not cd_unlocked:
+		return
+	var replaced_name := str(team[index].get("name", "Criatura"))
+	team[index] = _make_creature_with_sprite("CD", "Acero", "Filo lunar", "Golpe celestial", 12, -1)
+	active_index = index
+	_mark_captured_seen("CD")
+	_save_game()
+	_show_world("CD se unió al equipo en lugar de %s. Ya puedes usarlo en las batallas." % replaced_name)
 
 func _add_pikachu_to_team() -> void:
 	if _team_contains("Pikachu") or team.size() >= 6:

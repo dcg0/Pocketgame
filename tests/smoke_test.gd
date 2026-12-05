@@ -33,6 +33,7 @@ func _run() -> void:
 	_check(project_text.contains("config/name=\"PoketGame\""), "El título del proyecto no es PoketGame")
 	_check(project_text.contains("config/icon=\"res://assets/graphics/branding/poketgame_app_icon_512.png\""), "El icono del proyecto no usa el emblema adjunto")
 	_check(export_text.contains("package/name=\"PoketGame\"") and export_text.contains("package/unique_name=\"com.dcg0.poketgame\""), "El paquete Android no conserva la identidad pedida")
+	_check(export_text.contains("version/code=2") and export_text.contains("version/name=\"1.1.0\""), "La versión Android no se incrementó para esta actualización")
 	_check(export_text.contains("poketgame_launcher_192.png") and export_text.contains("poketgame_adaptive_foreground_432.png") and export_text.contains("poketgame_adaptive_background_432.png"), "El preset Android no configura el emblema adaptativo")
 	_check(main_text.contains("res://assets/graphics/branding/portada_principal.png"), "La pantalla de inicio no usa la portada actual")
 	_check(project_text.contains("MusicPlayer") and project_text.contains("ScenesManager"), "Faltan autoloads requeridos")
@@ -68,9 +69,9 @@ func _run() -> void:
 		_check(FileAccess.file_exists("res://assets/audio/story/adrian_%02d.ogg" % index), "Falta el audio comprimido de Adrián, escena %d" % index)
 
 	var records: Array[Dictionary] = CREATURE_DB.all()
-	_check(records.size() == 122, "El catálogo debe contener 122 registros; hay %d" % records.size())
+	_check(records.size() == 124, "El catálogo debe contener 124 registros; hay %d" % records.size())
 	_check(catalog_text.contains("for sprite_index in range(94)"), "Falta el grupo de 94 entradas numeradas")
-	_check(catalog_text.contains("_record(\"Llampi\"") and catalog_text.contains("_record(\"Florita\"") and catalog_text.contains("_record(\"Burbuja\""), "Faltan las criaturas personalizadas de inicio")
+	_check(catalog_text.contains("_record(\"Llampi\"") and catalog_text.contains("_record(\"Florita\"") and catalog_text.contains("_record(\"Burbuja\"") and catalog_text.contains("_record(\"DC\"") and catalog_text.contains("_record(\"CD\""), "Faltan las criaturas personalizadas de inicio o DC/CD")
 	_check(catalog_text.contains("_record(\"Pikachu\""), "Falta Pikachu en el catálogo")
 
 	var rival_start := main_text.find("const WORLD_RIVALS := [")
@@ -88,7 +89,9 @@ func _run() -> void:
 	_check(main_text.contains("_add_world_rival(WORLD_RIVALS[zone_index])"), "No se agrega el rival al paisaje de cada mundo")
 	_check(not main_text.contains("func _start_world_trainer"), "Quedó una ruta de entrenadores genéricos duplicados")
 
-	_check(main_text.contains("PIKACHU_SECRET_CODE := \"angelin cara de calcetin\""), "El código de Pikachu no coincide con el indicado")
+	_check(main_text.contains("PIKACHU_SECRET_CODE := \"111\""), "El código de Pikachu no coincide con el indicado")
+	_check(main_text.contains("DC_SECRET_CODE := \"321\"") and main_text.contains("cfg.set_value(\"game\", \"dc_unlocked\", dc_unlocked)"), "DC no tiene su clave o no persiste su desbloqueo")
+	_check(main_text.contains("CD_SECRET_CODE := \"789\"") and main_text.contains("cfg.set_value(\"game\", \"cd_unlocked\", cd_unlocked)"), "CD no tiene su clave o no persiste su desbloqueo")
 	_check(main_text.contains("AILEN_MEW_SECRET_CODE := \"000\"") and main_text.contains("ADRIAN_MEWTWO_SECRET_CODE := \"123\""), "Los códigos por protagonista no están separados")
 	_check(main_text.contains("battle_wins < SECRET_BATTLE_REQUIREMENT") and main_text.contains("wild_capture_count < PIKACHU_CAPTURE_REQUIREMENT"), "Faltan requisitos de veinte victorias y tres capturas")
 	_check(main_text.contains("selected_character == \"Ailen\" and mew_unlocked") and main_text.contains("selected_character == \"Adrián\" and mewtwo_unlocked"), "Mew y Mewtwo no son exclusivos de sus protagonistas")
@@ -111,7 +114,7 @@ func _run() -> void:
 	_check(arena_text.contains("func _update_opponent_movement(delta: float)") and arena_text.contains("move_toward(opponent_target_position"), "La IA no recorre la arena")
 	_check(arena_text.contains("sprite.flip_h = not opponent_side"), "La orientación inicial está invertida")
 	_check(arena_text.contains("func _update_fighter_orientations()") and arena_text.contains("player_sprite.flip_h = player_position.x < opponent_position.x") and arena_text.contains("opponent_sprite.flip_h = opponent_position.x < player_position.x"), "Los combatientes no miran al oponente")
-	for custom_name in ["Llampi", "Burbuja", "Florita"]:
+	for custom_name in ["Llampi", "Burbuja", "Florita", "DC", "CD"]:
 		var custom_path := CREATURE_DB.sprite_path_for_name(custom_name)
 		_check(not custom_path.is_empty() and FileAccess.file_exists(custom_path), "Falta el nuevo sprite de %s" % custom_name)
 	_check(arena_text.contains("\"speed\": 200.0") and arena_text.contains("\"speed\": 150.0") and arena_text.contains("\"speed\": 118.0") and arena_text.contains("\"speed\": 78.0"), "Las velocidades de proyectil no reflejan el ajuste más lento")
@@ -150,7 +153,7 @@ func _run() -> void:
 					_check(ResourceLoader.exists(str(image_path)), "No se importa una ilustración de %s: %s" % [character, image_path])
 			for line in lines:
 				var story_line := str(line).to_lower()
-				_check(not story_line.contains("000") and not story_line.contains("123") and not story_line.contains("angelin cara de calcetin"), "Una historia muestra un código secreto")
+				_check(not story_line.contains("000") and not story_line.contains("123") and not story_line.contains("111") and not story_line.contains("321") and not story_line.contains("789") and not story_line.contains("angelin cara de calcetin"), "Una historia muestra un código secreto")
 		game.queue_free()
 		await process_frame
 		var music_player := root.get_node_or_null("MusicPlayer") as AudioStreamPlayer
@@ -159,7 +162,7 @@ func _run() -> void:
 			music_player.stream = null
 
 	if failures.is_empty():
-		print("SMOKE PASS: identidad, catálogo, tres historias, recursos, progresión y controles validados.")
+		print("SMOKE PASS: identidad, catálogo, sprites especiales, tres historias, recursos, progresión y controles validados.")
 		quit(0)
 	else:
 		for failure in failures:
