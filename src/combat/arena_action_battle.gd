@@ -4,6 +4,8 @@ class_name ArenaActionBattle
 signal battle_finished(result: Dictionary)
 
 const VIEW_SIZE := Vector2(320, 180)
+const UI_SFX_PATH := "res://assets/audio/sfx/ui_confirmacion.mp3"
+const IMPACT_SFX_PATH := "res://assets/audio/sfx/impacto_elemental.mp3"
 const SPRITE_SHEET := preload("res://assets/graphics/creatures/sprites_runtime.png")
 const CREATURE_DB = preload("res://src/combat/creature_catalog.gd")
 const TYPE_GROUPS := {"Planta": 0, "Agua": 1, "Fuego": 2, "Eléctrico": 3}
@@ -30,17 +32,17 @@ var elapsed := 0.0
 var enemy_shot_timer := 0.85
 var sprite_timer := 0.0
 var invulnerable_timer := 0.0
+var impact_flash := 0.0
+var arena_shake := 0.0
+var player_hit_flash := 0.0
+var opponent_hit_flash := 0.0
+var sparks: Array[Dictionary] = []
 var cooldowns := [0.0, 0.0, 0.0]
 var shots: Array[Dictionary] = []
 var touch_directions := {"left": false, "right": false, "up": false, "down": false}
 var battle_over := false
 var emitted := false
 var message := "Muévete, esquiva y elige tu proyectil."
-var impact_flash := 0.0
-var arena_shake := 0.0
-var player_hit_flash := 0.0
-var opponent_hit_flash := 0.0
-var sparks: Array[Dictionary] = []
 var layer: CanvasLayer
 var player_bar: ColorRect
 var opponent_bar: ColorRect
@@ -121,6 +123,23 @@ func _build_hud() -> void:
 	layer = CanvasLayer.new()
 	layer.layer = 120
 	add_child(layer)
+	var top_panel := ColorRect.new()
+	top_panel.position = Vector2(0, 0)
+	top_panel.size = Vector2(320, 35)
+	top_panel.color = Color("#111b2b", 0.94)
+	layer.add_child(top_panel)
+
+	_add_label(str(creature.get("name", "Tu criatura")), Vector2(8, 2), Vector2(132, 12), 8, Color("#fff1cb"))
+	var opponent_title := str(opponent.get("name", "Criatura salvaje"))
+	if not str(opponent.get("trainer_name", "")).is_empty():
+		opponent_title += " · " + str(opponent["trainer_name"])
+	_add_label(opponent_title, Vector2(180, 2), Vector2(132, 12), 8, Color("#fff1cb"))
+	player_bar = _add_bar(Vector2(8, 16), 112, Color("#6fda77"))
+	opponent_bar = _add_bar(Vector2(200, 16), 112, Color("#edc35d"))
+	player_hp_text = _add_label("", Vector2(8, 23), Vector2(112, 10), 6, Color("#edf3ef"))
+	opponent_hp_text = _add_label("", Vector2(200, 23), Vector2(112, 10), 6, Color("#edf3ef"))
+	message_label = _add_label(message, Vector2(58, 112), Vector2(254, 23), 7, Color("#ffffff"))
+	_add_label("ESQUIVA  ·  ATAQUES Y DIRECCIONES ABAJO", Vector2(72, 36), Vector2(239, 11), 6, Color("#fff1cb"))
 
 	_build_dpad()
 	var short_button := _attack_button(_attack_button_text(0), Vector2(88, 144), _projectile_color_for(creature, 0), 0)
@@ -130,20 +149,20 @@ func _build_hud() -> void:
 	combat_controls.append(medium_button)
 	combat_controls.append(long_button)
 	if wild_encounter:
-		var escape := _small_button("Huir", Vector2(62, 141), Vector2(24, 18), Color("#604654"))
+		var escape := _small_button("Huir", Vector2(270, 51), Vector2(43, 31), Color("#604654"))
 		escape.pressed.connect(_escape)
 		combat_controls.append(escape)
 	_update_hud()
 
 func _build_dpad() -> void:
-	var up := _direction_button("▲", Vector2(32, 141), "up")
-	var left := _direction_button("◀", Vector2(5, 160), "left")
-	var right := _direction_button("▶", Vector2(59, 160), "right")
-	var down := _direction_button("▼", Vector2(32, 160), "down")
+	var up := _direction_button("▲", Vector2(29, 117), "up")
+	var left := _direction_button("◀", Vector2(1, 149), "left")
+	var right := _direction_button("▶", Vector2(57, 149), "right")
+	var down := _direction_button("▼", Vector2(29, 149), "down")
 	direction_controls.append_array([up, left, right, down])
 
 func _direction_button(text: String, pos: Vector2, direction: String) -> Button:
-	var button := _small_button(text, pos, Vector2(26, 18), Color("#344b5b"))
+	var button := _small_button(text, pos, Vector2(28, 31), Color("#344b5b"))
 	button.button_down.connect(Callable(self, "_set_touch_direction").bind(direction, true))
 	button.button_up.connect(Callable(self, "_set_touch_direction").bind(direction, false))
 	return button
@@ -190,15 +209,32 @@ func _small_button(text: String, pos: Vector2, size: Vector2, color: Color) -> B
 	button.add_theme_font_size_override("font_size", 8)
 	button.add_theme_color_override("font_color", Color("#fff9eb"))
 	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.border_color = color.lightened(0.45)
+	style.bg_color = Color(color, 0.88)
+	style.border_color = Color(color.lightened(0.45), 0.92)
+	style.content_margin_left = 1.0
+	style.content_margin_right = 1.0
+	style.content_margin_top = 0.0
+	style.content_margin_bottom = 0.0
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(3)
 	button.add_theme_stylebox_override("normal", style)
 	button.add_theme_stylebox_override("hover", style)
 	button.add_theme_stylebox_override("pressed", style)
+	button.modulate = Color(1.0, 1.0, 1.0, 0.88)
+	button.pressed.connect(_play_ui_click)
 	layer.add_child(button)
+	button.size = size
 	return button
+
+func _play_ui_click() -> void:
+	var audio_manager := get_node_or_null("/root/MusicPlayer")
+	if audio_manager != null:
+		audio_manager.call("play_sfx_from_path", UI_SFX_PATH, -11.0)
+
+func _play_impact_sound() -> void:
+	var audio_manager := get_node_or_null("/root/MusicPlayer")
+	if audio_manager != null:
+		audio_manager.call("play_sfx_from_path", IMPACT_SFX_PATH, -10.0)
 
 func _add_label(text: String, pos: Vector2, size: Vector2, font_size: int, color: Color) -> Label:
 	var label := Label.new()
@@ -212,6 +248,7 @@ func _add_label(text: String, pos: Vector2, size: Vector2, font_size: int, color
 	label.add_theme_constant_override("shadow_offset_y", 1)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layer.add_child(label)
+	label.size = size
 	return label
 
 func _add_bar(pos: Vector2, width: float, color: Color) -> ColorRect:
@@ -243,6 +280,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if wild_encounter:
 					_escape()
 					get_viewport().set_input_as_handled()
+
 
 func _process(delta: float) -> void:
 	if battle_over:
@@ -287,6 +325,7 @@ func _process(delta: float) -> void:
 	_update_hud()
 	queue_redraw()
 
+
 func _fire_player_shot(index: int) -> void:
 	if battle_over or index < 0 or index >= SHOT_SPECS.size() or float(cooldowns[index]) > 0.0:
 		return
@@ -325,6 +364,7 @@ func _fire_enemy_shot() -> void:
 		"move_name": str(enemy_move.get("name", "Ataque rival"))
 	})
 
+
 func _update_shots(delta: float) -> void:
 	for i in range(shots.size() - 1, -1, -1):
 		var shot: Dictionary = shots[i]
@@ -335,6 +375,7 @@ func _update_shots(delta: float) -> void:
 			opponent_hp = maxi(0, opponent_hp - int(shot["damage"]))
 			_spawn_impact(opponent_position, shot["color"], false)
 			opponent_hit_flash = 0.18
+			_play_impact_sound()
 			message = "%s recibió %d de daño con %s." % [opponent.get("name", "Rival"), shot["damage"], shot.get("move_name", "tu movimiento")]
 			shots.remove_at(i)
 			if opponent_hp <= 0:
@@ -345,6 +386,7 @@ func _update_shots(delta: float) -> void:
 			player_hp = maxi(0, player_hp - int(shot["damage"]))
 			_spawn_impact(player_position, shot["color"], true)
 			player_hit_flash = 0.2
+			_play_impact_sound()
 			creature["hp"] = player_hp
 			invulnerable_timer = 0.58
 			message = "%s usó %s: perdiste %d PS. ¡Esquiva!" % [opponent.get("name", "El rival"), shot.get("move_name", "un ataque"), shot["damage"]]
@@ -357,11 +399,13 @@ func _update_shots(delta: float) -> void:
 			shots.remove_at(i)
 	_update_hud()
 
+
 func _spawn_impact(center: Vector2, color: Color, on_player: bool) -> void:
 	impact_flash = 0.12
 	arena_shake = 0.16
-	for i in range(9 if on_player else 13):
-		var angle := TAU * float(i) / float(9 if on_player else 13)
+	var spark_count := 9 if on_player else 13
+	for i in range(spark_count):
+		var angle := TAU * float(i) / float(spark_count)
 		sparks.append({"position": center, "direction": Vector2.RIGHT.rotated(angle), "age": 0.0, "life": 0.28 + float(i % 3) * 0.04, "color": color})
 
 func _on_opponent_defeated() -> void:
@@ -372,19 +416,27 @@ func _on_opponent_defeated() -> void:
 	message = "¡Victoria! La arena queda en silencio."
 	if is_instance_valid(message_label):
 		message_label.text = message
+		message_label.hide()
 	if wild_encounter:
 		_show_capture_options()
 	else:
-		var done := _small_button("Continuar", Vector2(118, 151), Vector2(88, 24), Color("#526447"))
+		var title := _add_label("¡VICTORIA!", Vector2(99, 126), Vector2(135, 17), 12, Color("#ffe29a"))
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var done := _small_button("Continuar", Vector2(118, 149), Vector2(88, 31), Color("#526447"))
 		done.pressed.connect(func(): _emit_result("win"))
 
 func _show_capture_options() -> void:
-	var capture := _small_button("Pokébola", Vector2(96, 151), Vector2(98, 24), Color("#526447"))
+	var title := _add_label("¡Criatura derrotada!", Vector2(82, 112), Vector2(154, 16), 9, Color("#ffe29a"))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var capture := _small_button("Pokébola", Vector2(105, 149), Vector2(91, 31), Color("#526447"))
 	capture.disabled = not capture_allowed
 	capture.tooltip_text = "Necesitas una Pokébola y espacio en el equipo." if not capture_allowed else "Usar una Pokébola, añadirla al equipo y registrarla en la Pokédex."
 	capture.pressed.connect(func(): _emit_result("capture"))
-	var release := _small_button("Dejar ir", Vector2(202, 151), Vector2(86, 24), Color("#4a5261"))
+	var release := _small_button("Dejar ir", Vector2(203, 149), Vector2(82, 31), Color("#4a5261"))
 	release.pressed.connect(func(): _emit_result("win"))
+	if not capture_allowed:
+		var note := _add_label("Equipo lleno o sin Pokébolas", Vector2(78, 132), Vector2(230, 14), 6, Color("#f3d7d2"))
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _escape() -> void:
 	if not battle_over and wild_encounter:
@@ -405,6 +457,7 @@ func _update_hud() -> void:
 	opponent_hp_text.text = "PS %d / %d" % [opponent_hp, opponent_max_hp]
 	if is_instance_valid(message_label):
 		message_label.text = message
+
 
 func _draw() -> void:
 	var shake := Vector2.ZERO
@@ -440,8 +493,10 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, Vector2(VIEW_SIZE.x, 140.0)), Color(1.0, 0.92, 0.62, impact_flash * 1.8), true)
 	if invulnerable_timer > 0.0:
 		draw_circle(player_position, 12.0, Color(0.45, 0.85, 1.0, 0.18))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	draw_rect(Rect2(0, 140, VIEW_SIZE.x, 40), Color("#101b2b", 0.98), true)
 	draw_line(Vector2(0, 140), Vector2(VIEW_SIZE.x, 140), Color("#8196a8", 0.82), 1.0, true)
+
 
 func _draw_flat_ellipse(center: Vector2, radii: Vector2, color: Color) -> void:
 	var points := PackedVector2Array()

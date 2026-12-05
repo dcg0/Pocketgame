@@ -1,7 +1,7 @@
 extends RefCounted
 class_name CombatRules
 
-## Reglas visuales y de movimiento para la arena de Profesor DC.
+## Reglas visuales y de movimiento para la arena de PoketGame.
 ## La escala pequeña deja espacio para esquivar y leer los ataques.
 
 const CREATURE_RADIUS := 7.0

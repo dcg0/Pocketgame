@@ -1,7 +1,7 @@
 extends Node
 class_name Main
 
-## Aventura de Profesor DC: historia, exploración, equipo y combates de acción en tiempo real.
+## Aventura de PoketGame: historia, exploración, equipo y combates de acción en tiempo real.
 
 @onready var world_parent: Node2D = $WorldParent
 @onready var ui_parent: CanvasLayer = $UiParent
@@ -10,9 +10,14 @@ const VIEW_SIZE := Vector2(320, 180)
 const WORLD_RECT := Rect2(8, 24, 304, 144)
 const PLAYER_SPEED := 72.0
 const SAVE_PATH := "user://profesor_dc_save.cfg"
+const WORLD_MUSIC_PATH := "res://assets/audio/music/aventura_mundos.mp3"
+const BATTLE_MUSIC_PATH := "res://assets/audio/music/arena_combate.mp3"
+const UI_SFX_PATH := "res://assets/audio/sfx/ui_confirmacion.mp3"
+const IMPACT_SFX_PATH := "res://assets/audio/sfx/impacto_elemental.mp3"
+const CAPTURE_SFX_PATH := "res://assets/audio/sfx/captura_exitosa.mp3"
 const SAVE_VERSION := 2
 const TOTAL_MAIN_MISSIONS := 42
-const PIKACHU_SECRET_CODE := "123"
+const PIKACHU_SECRET_CODE := "angelin cara de calcetin"
 const LEGENDARY_SECRET_CODE := "007"
 const SECRET_CREATURE_NAMES := ["Mew", "Mewtwo"]
 const CREATURE_DB = preload("res://src/combat/creature_catalog.gd")
@@ -28,7 +33,8 @@ const MISSIONS := [
 	"Huellas junto al río", "Rescate en el arroyo", "El guardián del agua", "Reparar el puente", "Cajas de la tienda",
 	"El mapa de Adrián", "La entrada a las ruinas", "Fragmentos antiguos", "Mensajes escondidos", "El guardián gris",
 	"Subir la ladera", "La mochila perdida", "Criaturas de roca", "Explorar la cueva", "El mapa completo",
-	"El reto de Adrián", "Las piedras legendarias", "El Equipo Sombra", "La batalla final", "Completar la Pokédex", "El desafío del Legendario"
+	"El reto de Adrián", "Las piedras legendarias", "El Equipo Sombra", "La batalla final", "Campeón de PoketGame", "Completar la Pokédex", "El desafío del Legendario"
+
 ]
 const ZONE_REQUIREMENTS := [0, 1, 2, 3, 3, 4, 5, 5, 6, 6]
 const ZONE_COLORS := [
@@ -56,15 +62,25 @@ const HIDDEN_LEGENDARY_SITES := {
 	1: {"name": "Zapdos", "title": "Santuario del Trueno", "position": Vector2(198, 52), "color": Color("#f4d35e")},
 	2: {"name": "Celebi", "title": "Árbol del Tiempo", "position": Vector2(48, 64), "color": Color("#77e08b")},
 	4: {"name": "Moltres", "title": "Nido de la Brasa", "position": Vector2(218, 56), "color": Color("#ff765c")},
-	6: {"name": "Mew", "title": "Cámara Espejo", "position": Vector2(72, 62), "color": Color("#db8cff")},
-	8: {"name": "Dragonite", "title": "Círculo del Dragón", "position": Vector2(210, 54), "color": Color("#9b91ff")},
-	9: {"name": "Mewtwo", "title": "Santuario del Vacío", "position": Vector2(198, 68), "color": Color("#d6a8ff")}
+	8: {"name": "Dragonite", "title": "Círculo del Dragón", "position": Vector2(210, 54), "color": Color("#9b91ff")}
 }
 const CHARACTER_DATA := {
 	"Adrián": {"starter": "Llampi", "type": "Fuego", "portrait": "adrian_portrait.png", "map": "res://assets/graphics/characters/adrian_map.png", "bonus": "Una Poción extra", "color": Color("#e85d4a")},
 	"Ángel": {"starter": "Burbuja", "type": "Agua", "portrait": "angel_portrait.png", "map": "res://assets/graphics/characters/angel_map.png", "bonus": "Un equipo resistente", "color": Color("#f2c94c")},
 	"Ailen": {"starter": "Florita", "type": "Planta", "portrait": "alien_portrait.png", "map": "res://assets/graphics/characters/ailen_map.png", "bonus": "Una Pokébola extra", "color": Color("#4aa3df")}
 }
+const WORLD_RIVALS := [
+	{"name": "Lía", "gender": "Mujer", "pokemon": "Eevee", "shirt": Color("#d47e9b"), "position": Vector2(197, 80)},
+	{"name": "Bruno", "gender": "Hombre", "pokemon": "Ponyta", "shirt": Color("#4b83b8"), "position": Vector2(199, 108)},
+	{"name": "Mara", "gender": "Mujer", "pokemon": "Butterfree", "shirt": Color("#a56db5"), "position": Vector2(195, 103)},
+	{"name": "Leo", "gender": "Hombre", "pokemon": "Oddish", "shirt": Color("#568e68"), "position": Vector2(192, 77)},
+	{"name": "Nerea", "gender": "Mujer", "pokemon": "Poliwag", "shirt": Color("#58a7aa"), "position": Vector2(198, 108)},
+	{"name": "Tomás", "gender": "Hombre", "pokemon": "Magnemite", "shirt": Color("#cb9250"), "position": Vector2(194, 76)},
+	{"name": "Dalia", "gender": "Mujer", "pokemon": "Gastly", "shirt": Color("#8266a8"), "position": Vector2(197, 107)},
+	{"name": "Raúl", "gender": "Hombre", "pokemon": "Rhyhorn", "shirt": Color("#9b7253"), "position": Vector2(194, 76)},
+	{"name": "Selene", "gender": "Mujer", "pokemon": "Lapras", "shirt": Color("#568bb2"), "position": Vector2(198, 108)},
+	{"name": "Iván", "gender": "Hombre", "pokemon": "Dragonite", "shirt": Color("#cf9b48"), "position": Vector2(196, 72)}
+]
 const AILEN_ANGEL_STORY_IMAGES := [
 	"res://assets/graphics/story/ailen_angel_1.png",
 	"res://assets/graphics/story/ailen_angel_2.png",
@@ -130,7 +146,6 @@ var beaten_rivals: Array[String] = []
 var postgame_unlocked := false
 var legendary_defeated := false
 var defeated_legendaries: Array[String] = []
-var world_trainer_names := ["Lía", "Bruno", "Cora", "Damián", "Eva", "Félix", "Greta", "Hugo", "Iris", "Jano"]
 var collected_zone_items: Array[int] = []
 var creature_records: Array[Dictionary] = []
 var enemy_records: Array[Dictionary] = []
@@ -154,7 +169,7 @@ var story_lines := [
 	"Ángel y Ailen se adelantan entre risas. Los tres tienen mucho que aprender antes de poder recorrer las rutas." ,
 	"El Profesor te entrega una Pokédex y algunas provisiones. Las criaturas que encuentres quedarán registradas." ,
 	"—Cuida de tus amigos —te recuerda—. Y no te separes de ellos. Algo extraño se mueve más allá del bosque." ,
-	"Con tu nueva compañera a tu lado, sales del laboratorio. El mundo de Profesor DC te espera."
+	"Con tu nueva compañera a tu lado, sales del laboratorio. La aventura de PoketGame te espera."
 ]
 
 func _ready() -> void:
@@ -162,6 +177,22 @@ func _ready() -> void:
 	creature_records = CREATURE_DB.all()
 	enemy_records = CREATURE_DB.enemies()
 	_show_title()
+
+func _play_background_music(in_battle: bool) -> void:
+	var track_path := BATTLE_MUSIC_PATH if in_battle else WORLD_MUSIC_PATH
+	if not ResourceLoader.exists(track_path):
+		return
+	var audio_manager := get_node_or_null("/root/MusicPlayer")
+	if audio_manager != null:
+		audio_manager.call("play_music_from_path", track_path, 0.45)
+
+func _play_sfx(sound_path: String, volume_db: float) -> void:
+	var audio_manager := get_node_or_null("/root/MusicPlayer")
+	if audio_manager != null:
+		audio_manager.call("play_sfx_from_path", sound_path, volume_db)
+
+func _play_ui_click() -> void:
+	_play_sfx(UI_SFX_PATH, -11.0)
 
 func _process(delta: float) -> void:
 	if phase != "world":
@@ -241,6 +272,7 @@ func _label(text: String, pos: Vector2, size: Vector2, font_size := 8, color := 
 	label.add_theme_constant_override("shadow_offset_y", 1)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ui_parent.add_child(label)
+	label.size = size
 	return label
 
 func _button(text: String, pos: Vector2, size: Vector2, callback: Callable, font_size := 8) -> Button:
@@ -254,18 +286,23 @@ func _button(text: String, pos: Vector2, size: Vector2, callback: Callable, font
 	button.add_theme_color_override("font_hover_color", Color("#fff2b0"))
 	button.add_theme_color_override("font_pressed_color", Color("#ffffff"))
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color("#314154")
+	normal.bg_color = Color("#314154", 0.84)
 	normal.border_color = Color("#d6a94e")
+	normal.content_margin_left = 2.0
+	normal.content_margin_right = 2.0
+	normal.content_margin_top = 0.0
+	normal.content_margin_bottom = 0.0
 	normal.set_border_width_all(1)
 	normal.set_corner_radius_all(3)
 	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color("#455b70")
+	hover.bg_color = Color("#455b70", 0.9)
 	var pressed := normal.duplicate() as StyleBoxFlat
-	pressed.bg_color = Color("#1f2c3d")
+	pressed.bg_color = Color("#1f2c3d", 0.92)
 	button.add_theme_stylebox_override("normal", normal)
 	button.add_theme_stylebox_override("hover", hover)
 	button.add_theme_stylebox_override("pressed", pressed)
 	button.add_theme_stylebox_override("focus", normal)
+	button.pressed.connect(_play_ui_click)
 	button.pressed.connect(callback)
 	ui_parent.add_child(button)
 	return button
@@ -290,7 +327,7 @@ func _portrait(path: String, pos: Vector2, size: Vector2) -> void:
 
 func _show_title() -> void:
 	phase = "title"
-	MusicPlayer.play_title_music()
+	_play_background_music(false)
 	_clear_ui()
 	var background := ColorRect.new()
 	background.color = Color("#142338")
@@ -303,7 +340,7 @@ func _show_title() -> void:
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ui_parent.add_child(art)
-	_label("PROFESOR DC", Vector2(18, 16), Vector2(144, 26), 17, Color("#f2bd51"))
+	_label("POKETGAME", Vector2(18, 16), Vector2(144, 26), 17, Color("#f2bd51"))
 	_label("UNA AVENTURA DE CRIATURAS", Vector2(20, 44), Vector2(142, 18), 8)
 	_label("Explora. Captura. Cuida a tu equipo.", Vector2(20, 65), Vector2(140, 23), 7, Color("#d8e4e8"))
 	if FileAccess.file_exists(SAVE_PATH):
@@ -458,11 +495,15 @@ func _stop_story_narration() -> void:
 func _set_story_music_ducked(ducked: bool) -> void:
 	if ducked == story_music_ducked:
 		return
+	var audio_manager := get_node_or_null("/root/MusicPlayer")
+	if audio_manager == null:
+		story_music_ducked = ducked
+		return
 	if ducked:
-		story_previous_music_volume_db = MusicPlayer.volume_db
-		MusicPlayer.volume_db = minf(story_previous_music_volume_db, -12.0)
+		story_previous_music_volume_db = audio_manager.volume_db
+		audio_manager.volume_db = minf(story_previous_music_volume_db, -12.0)
 	else:
-		MusicPlayer.volume_db = story_previous_music_volume_db
+		audio_manager.volume_db = story_previous_music_volume_db
 	story_music_ducked = ducked
 
 func _previous_story_page() -> void:
@@ -648,7 +689,7 @@ func _to_int_array(value: Variant) -> Array[int]:
 
 func _show_world(message := "") -> void:
 	phase = "world"
-	MusicPlayer.play_world_music()
+	_play_background_music(false)
 	status_text = message
 	for direction in world_touch_directions:
 		world_touch_directions[direction] = false
@@ -660,11 +701,14 @@ func _show_world(message := "") -> void:
 	var hud := _label("Equipo %d/6   $%d   P %d   B %d" % [team.size(), inventory["Monedas"], inventory["Pociones"], inventory["Pokébolas"]], Vector2(8, 18), Vector2(220, 11), 6, Color("#f4e9c9"))
 	hud.name = "InventoryHUD"
 	party_label = hud
-	message_label = _label(status_text, Vector2(70, 148), Vector2(171, 28), 7)
+	message_label = _label(status_text, Vector2(78, 148), Vector2(156, 28), 7)
 	_world_touch_controls()
-	_button("E Interactuar", Vector2(246, 128), Vector2(67, 18), _interact, 6)
-	_button("I Mochila", Vector2(246, 148), Vector2(67, 17), _show_inventory, 6)
-	_button("P Pokédex", Vector2(246, 166), Vector2(67, 13), _show_pokedex, 6)
+	var bag_button := _button("Bolsa", Vector2(224, 115), Vector2(50, 31), _show_inventory, 6)
+	bag_button.size = Vector2(50, 31)
+	var dex_button := _button("Dex", Vector2(278, 115), Vector2(38, 31), _show_pokedex, 6)
+	dex_button.size = Vector2(38, 31)
+	var interact_button := _button("Interactuar", Vector2(238, 149), Vector2(78, 31), _interact, 6)
+	interact_button.size = Vector2(78, 31)
 	_update_world_hud()
 	_save_game()
 
@@ -719,7 +763,8 @@ func _build_world() -> void:
 		_add_npc("Adrian", "Adrián", Vector2(153, 77), CHARACTER_DATA["Adrián"]["color"])
 	elif zone_index == 9:
 		_add_npc("SombraFinal", "Equipo Sombra", Vector2(153, 77), Color("#6c4d7a"))
-	_add_npc("Entrenador", "Entrenador " + str(world_trainer_names[zone_index]), Vector2(88, 70), Color("#ef9b62"))
+	if zone_index >= 0 and zone_index < WORLD_RIVALS.size():
+		_add_world_rival(WORLD_RIVALS[zone_index])
 	if postgame_unlocked and HIDDEN_LEGENDARY_SITES.has(zone_index):
 		var site: Dictionary = HIDDEN_LEGENDARY_SITES[zone_index]
 		_add_npc("LegendarySite" + str(zone_index), "✦ " + str(site["title"]), site["position"], site["color"])
@@ -829,6 +874,48 @@ func _add_npc(id: String, title: String, pos: Vector2, color: Color) -> void:
 	_label_world(title, pos + Vector2(-11, -12), 6, Color("#fff4d7"))
 	world_npcs.append({"id": id, "title": title, "position": pos})
 
+func _add_world_rival(profile: Dictionary) -> void:
+	var rival_name := str(profile["name"])
+	var gender := str(profile["gender"])
+	var rival_pos: Vector2 = profile["position"]
+	var rival_sprite := Sprite2D.new()
+	rival_sprite.name = "WorldRival_%02d" % zone_index
+	rival_sprite.texture = _make_rival_texture(gender, profile["shirt"])
+	rival_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	rival_sprite.position = rival_pos
+	rival_sprite.z_index = 9
+	world_parent.add_child(rival_sprite)
+	var marker := "✓" if beaten_rivals.has(rival_name) else "★"
+	var label_color := Color("#c9f0c9") if beaten_rivals.has(rival_name) else Color("#fff4d7")
+	_label_world("%s %s" % [marker, rival_name], rival_pos + Vector2(-25, -18), 6, label_color)
+	world_npcs.append({"id": "WorldRival", "title": rival_name, "position": rival_pos})
+
+func _make_rival_texture(gender: String, shirt_color: Color) -> Texture2D:
+	var image := Image.create(16, 24, false, Image.FORMAT_RGBA8)
+	image.fill(Color.TRANSPARENT)
+	var hair_color := Color("#49334f") if gender == "Mujer" else Color("#293a50")
+	var skin_color := Color("#f1c79e")
+	var eye_color := Color("#263342")
+	var pants_color := Color("#39495f")
+	image.fill_rect(Rect2i(4, 1, 8, 3), hair_color)
+	if gender == "Mujer":
+		image.fill_rect(Rect2i(3, 3, 2, 10), hair_color)
+		image.fill_rect(Rect2i(11, 3, 2, 10), hair_color)
+	image.fill_rect(Rect2i(5, 3, 6, 5), skin_color)
+	image.fill_rect(Rect2i(6, 5, 1, 1), eye_color)
+	image.fill_rect(Rect2i(9, 5, 1, 1), eye_color)
+	image.fill_rect(Rect2i(4, 8, 8, 7), shirt_color)
+	image.fill_rect(Rect2i(6, 9, 4, 1), shirt_color.lightened(0.3))
+	if gender == "Mujer":
+		image.fill_rect(Rect2i(4, 15, 8, 4), shirt_color.darkened(0.12))
+		image.fill_rect(Rect2i(5, 19, 2, 3), pants_color)
+		image.fill_rect(Rect2i(9, 19, 2, 3), pants_color)
+	else:
+		image.fill_rect(Rect2i(4, 15, 8, 6), pants_color)
+	image.fill_rect(Rect2i(4, 22, 4, 1), hair_color)
+	image.fill_rect(Rect2i(9, 22, 4, 1), hair_color)
+	return ImageTexture.create_from_image(image)
+
 func _zone_guide_name() -> String:
 	var names := ["", "Guía de Ruta", "Guardabosques", "Cuidadora", "Pescador", "Mensajero", "Arqueóloga", "Montañista", "Explorador", "Vigía"]
 	return names[zone_index]
@@ -913,30 +1000,37 @@ func _set_message(text: String) -> void:
 		message_label.text = text
 
 func _world_touch_controls() -> void:
-	_world_direction_button("▲", Vector2(24, 125), "up")
-	_world_direction_button("◀", Vector2(4, 146), "left")
-	_world_direction_button("▼", Vector2(24, 146), "down")
-	_world_direction_button("▶", Vector2(44, 146), "right")
+	_world_direction_button("▲", Vector2(26, 111), "up")
+	_world_direction_button("◀", Vector2(2, 144), "left")
+	_world_direction_button("▼", Vector2(26, 144), "down")
+	_world_direction_button("▶", Vector2(50, 144), "right")
 
 func _world_direction_button(text: String, pos: Vector2, direction: String) -> void:
 	var button := Button.new()
 	button.text = text
 	button.position = pos
-	button.size = Vector2(20, 20)
+	button.size = Vector2(24, 21)
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override("font_size", 8)
 	button.add_theme_color_override("font_color", Color("#fff4d3"))
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("#223948", 0.88)
 	style.border_color = Color("#a8c1c5", 0.75)
+	style.content_margin_left = 0.0
+	style.content_margin_right = 0.0
+	style.content_margin_top = 0.0
+	style.content_margin_bottom = 0.0
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(3)
 	button.add_theme_stylebox_override("normal", style)
 	button.add_theme_stylebox_override("hover", style)
 	button.add_theme_stylebox_override("pressed", style)
+	button.modulate = Color(1.0, 1.0, 1.0, 0.88)
+	button.button_down.connect(_play_ui_click)
 	button.button_down.connect(Callable(self, "_set_world_touch_direction").bind(direction, true))
 	button.button_up.connect(Callable(self, "_set_world_touch_direction").bind(direction, false))
 	ui_parent.add_child(button)
+	button.size = Vector2(24, 31)
 
 func _set_world_touch_direction(direction: String, pressed: bool) -> void:
 	world_touch_directions[direction] = pressed
@@ -982,6 +1076,8 @@ func _interact_with_npc(id: String) -> void:
 		"Guia":
 			_complete_zone_event("talk")
 			_set_message("%s: el camino del este se abre al reunir el equipo necesario." % _zone_guide_name())
+		"WorldRival":
+			_challenge_world_rival()
 		"Angel":
 			_start_named_rival("Ángel")
 		"Ailen":
@@ -997,8 +1093,6 @@ func _interact_with_npc(id: String) -> void:
 				_start_final_battle()
 			else:
 				_set_message("Equipo Sombra bloquea la cima. Reúne seis criaturas y supera el reto de Adrián.")
-		"Entrenador":
-			_start_world_trainer()
 	_save_game()
 	_update_world_hud()
 
@@ -1170,26 +1264,14 @@ func _collect_zone_item() -> void:
 	_set_message("Encontraste un objeto de la misión. +monedas y una provisión.")
 	_show_world(status_text)
 
-func _world_trainer_id() -> String:
-	return "Entrenador " + str(world_trainer_names[zone_index])
-
-func _start_world_trainer() -> void:
-	var trainer_id := _world_trainer_id()
-	if beaten_rivals.has(trainer_id):
-		_set_message("Ya venciste a %s. Puedes seguir entrenando o volver a otro mundo." % trainer_id)
-		return
-	var requirement := mini(6, 1 + int(zone_index / 2))
-	if team.size() < requirement:
-		_set_message("%s te reta cuando tengas al menos %d criaturas." % [trainer_id, requirement])
-		return
-	current_rival = trainer_id
-	encounter_kind = "trainer"
-	enemy_profile = enemy_records[zone_index % enemy_records.size()].duplicate(true)
-	enemy_profile["name"] = trainer_id
-	_start_battle_state(4 + zone_index + team.size() / 2)
-
 func _start_legendary_battle() -> void:
-	_start_hidden_legendary(9)
+	for site_zone_variant in HIDDEN_LEGENDARY_SITES.keys():
+		var site_zone := int(site_zone_variant)
+		var site: Dictionary = HIDDEN_LEGENDARY_SITES[site_zone]
+		if not defeated_legendaries.has(str(site["name"])):
+			_start_hidden_legendary(site_zone)
+			return
+	_set_message("Ya completaste todos los desafíos legendarios disponibles.")
 
 func _start_hidden_legendary(site_zone: int) -> void:
 	if not postgame_unlocked:
@@ -1235,6 +1317,30 @@ func _start_named_rival(rival_name: String) -> void:
 	enemy_profile["name"] = rival_name if rival_name.begins_with("Guardián") else "Compañero de " + rival_name
 	_start_battle_state(5 + zone_index + team.size() / 2)
 
+func _challenge_world_rival() -> void:
+	if zone_index < 0 or zone_index >= WORLD_RIVALS.size():
+		return
+	var rival: Dictionary = WORLD_RIVALS[zone_index]
+	var rival_name := str(rival["name"])
+	if beaten_rivals.has(rival_name):
+		_set_message("Ya superaste el desafío de %s. Puedes continuar explorando." % rival_name)
+		return
+	var pokemon_name := str(rival["pokemon"])
+	var profile: Dictionary = {}
+	for record in creature_records:
+		if str(record.get("name", "")) == pokemon_name:
+			profile = record.duplicate(true)
+			break
+	if profile.is_empty():
+		_set_message("No se pudo preparar el desafío de %s." % rival_name)
+		return
+	current_rival = rival_name
+	encounter_kind = "trainer"
+	enemy_profile = profile
+	enemy_profile["trainer_name"] = rival_name
+	_set_message("%s, rival %s, te reta con %s." % [rival_name, str(rival["gender"]).to_lower(), pokemon_name])
+	_start_battle_state(4 + zone_index)
+
 func _start_final_battle() -> void:
 	current_rival = "Equipo Sombra"
 	encounter_kind = "final"
@@ -1275,7 +1381,7 @@ func _start_battle_state(level: int) -> void:
 		active_index = next_alive
 	enemy_level = level
 	phase = "battle"
-	MusicPlayer.play_battle_music()
+	_play_background_music(true)
 	_clear_ui()
 	_clear_world()
 	var arena_node := Node2D.new()
@@ -1314,6 +1420,7 @@ func _on_action_battle_finished(result: Dictionary) -> void:
 			team.append(_make_creature_with_sprite(name, str(enemy_profile.get("type", "Normal")), first_attack, second_attack, enemy_level, int(enemy_profile.get("sprite_index", -1))))
 			_mark_captured_seen(name)
 			inventory["Monedas"] += 10
+			_play_sfx(CAPTURE_SFX_PATH, -5.0)
 			_complete_zone_event("capture")
 			_complete_mission(3)
 			_save_game()
@@ -1333,6 +1440,14 @@ func _on_action_battle_finished(result: Dictionary) -> void:
 				else:
 					_show_world("¡Victoria! Ganaste a %s y recibiste monedas." % enemy_profile.get("name", "la criatura"))
 				_save_game()
+				return
+			if encounter_kind == "trainer":
+				var trainer_reward := 12 + zone_index * 3
+				inventory["Monedas"] += trainer_reward
+				if not beaten_rivals.has(current_rival):
+					beaten_rivals.append(current_rival)
+				_save_game()
+				_show_world("¡Venciste el desafío de %s! +%d monedas. Esta victoria cuenta para tu progreso." % [current_rival, trainer_reward])
 				return
 			inventory["Monedas"] += 30 + zone_index * 10
 			if not beaten_rivals.has(current_rival):
@@ -1397,6 +1512,7 @@ func _rival_mission_index() -> int:
 
 func _show_defeat(message: String) -> void:
 	phase = "defeat"
+	_play_background_music(false)
 	_clear_ui()
 	var bg := ColorRect.new()
 	bg.color = Color("#17202d")
@@ -1416,6 +1532,7 @@ func _recover_after_defeat() -> void:
 
 func _show_ending() -> void:
 	phase = "ending"
+	_play_background_music(false)
 	_clear_ui()
 	var bg := ColorRect.new()
 	bg.color = Color("#18263a")
@@ -1429,7 +1546,7 @@ func _show_ending() -> void:
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	ui_parent.add_child(art)
 	_label("¡CAMPEÓN!", Vector2(12, 17), Vector2(174, 26), 19, Color("#f2bd51"))
-	_label("Has protegido las piedras legendarias, vencido al Equipo Sombra y superado el desafío del Legendario.", Vector2(15, 54), Vector2(164, 58), 9)
+	_label("Has protegido las piedras legendarias, vencido al Equipo Sombra y completado PoketGame.", Vector2(15, 54), Vector2(164, 58), 9)
 	_label("Pokédex: %d/%d   Misiones: %d/%d" % [seen_creatures.size(), creature_records.size(), completed_mission_ids.size(), TOTAL_MAIN_MISSIONS], Vector2(14, 117), Vector2(175, 15), 7, Color("#d6e5e9"))
 	_button("Seguir explorando", Vector2(16, 144), Vector2(154, 21), _show_world, 7)
 	_button("Título", Vector2(176, 144), Vector2(68, 21), _show_title, 7)

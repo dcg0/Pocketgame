@@ -1,4 +1,4 @@
-# Diseño de combate — Profesor DC
+# Diseño de combate — PoketGame
 
 La cámara debe mostrar una arena amplia. Las criaturas ocupan poco espacio para que el jugador pueda leer el escenario, esquivar y usar ataques con intención.
 
@@ -9,9 +9,9 @@ La cámara debe mostrar una arena amplia. Las criaturas ocupan poco espacio para
 
 ## Alcances
 
-- **Corto:** rápido, 62 px de alcance, curva visible y mayor variación angular.
-- **Medio:** 112 px de alcance, velocidad equilibrada y curva moderada.
-- **Largo:** 168 px de alcance, más lento, curva suave y dirección más precisa.
+- **Corto:** rápido, 96 px de alcance, curva visible y mayor variación angular.
+- **Medio:** 176 px de alcance, velocidad equilibrada y curva moderada.
+- **Largo:** 288 px de alcance, más lento, curva suave y dirección más precisa.
 
 Los proyectiles no viajarán como líneas perfectamente rectas. Cada uno tendrá una desviación pequeña y controlada, además de una curva suave durante el trayecto. La dirección se calcula con una semilla estable para que el ataque sea vistoso pero justo y reproducible.
 

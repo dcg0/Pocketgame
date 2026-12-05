@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 GODOT_BIN="${GODOT_BIN:-godot}"
 OUT_DIR="${OUT_DIR:-$ROOT/build/android}"
-OUT_APK="${OUT_APK:-$OUT_DIR/ProfesorDC-debug.apk}"
+OUT_APK="${OUT_APK:-$OUT_DIR/PoketGame-debug.apk}"
 
 fail() {
   echo "ERROR: $1" >&2

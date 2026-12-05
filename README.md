@@ -1,44 +1,60 @@
-# Profesor DC — Aventura de criaturas
+# PoketGame
 
-Juego de exploración y acción desarrollado con Godot 4.4. Elige a Adrián, Ángel o Ailen, recorre Pueblo Raíz y las rutas que se van abriendo, encuentra criaturas en la hierba alta y combate en arenas en tiempo real.
-
-## Controles
-
-| Acción | Teclado / mando | Pantalla táctil |
-| --- | --- | --- |
-| Moverse por el mapa y esquivar en la arena | Flechas, WASD o mando | D-pad de cuatro direcciones en el mapa y la arena |
-| Proyectil corto / medio / largo | `1` / `2` / `3` | Tres botones de color en la arena |
-| Hablar, recoger o interactuar en el mapa | `E` o `Enter` | Botón **Interactuar** |
-| Mochila / Pokédex / equipo / pausa | `I` / `P` / `Tab` / `Esc` | Botones visibles |
-
-En la arena, los Pokémon se muestran a escala pequeña y el campo queda completamente libre de nombres, barras y mensajes. El D-pad, Huir y los tres ataques se mantienen en la franja inferior, fuera de la arena. Cada botón muestra un movimiento del Pokémon y sus proyectiles usan el color de su tipo (también los del rival); los impactos producen chispas, destellos, parpadeo del personaje y una breve sacudida de la arena. Tras vencer un encuentro salvaje puedes usar una Pokébola para añadir la criatura al equipo: queda registrada con su sprite y marca de captura en la Pokédex. Si no tienes espacio o Pokébolas, puedes dejarla ir.
-
-Para desbloquear a Pikachu, vuelve a Pueblo Raíz por las salidas del oeste y habla con el Profesor DC. Introduce exactamente `123` en el campo del código secreto. Si tu equipo ya tiene seis criaturas, podrás elegir cuál cambiar por Pikachu. El desbloqueo se guarda automáticamente en el dispositivo del jugador.
-
-Tras ganar 20 batallas, puedes volver con el Profesor y probar el código especial para desbloquear a Mew y Mewtwo. La clave no aparece en los textos del juego; una entrada incorrecta no bloquea el intento y puedes retirarte y volver a probar cuando quieras. Si el equipo está lleno, el juego ofrece elegir a quién sustituir. Las imágenes personalizadas de Llampi, Florita, Burbuja, Mew y Mewtwo están integradas en el proyecto.
-
-Cada uno de los diez mundos tiene un entrenador propio que puedes retar, con nivel y requisito de equipo crecientes. Las salidas este y oeste permiten avanzar o regresar a mundos anteriores para completar capturas, recoger objetos y volver a retar entrenadores. Al derrotar al Equipo Sombra se abre el postgame y aparecen seis santuarios ocultos: Zapdos en Ruta 1, Celebi en Bosque Verde, Moltres en Arroyo Claro, Mew en Ruinas Grises, Dragonite en Cueva Roca y Mewtwo en Cima del Cielo. Cada santuario conserva su progreso y tiene una batalla distinta; al vencerlos todos se completa el desafío legendario final.
-
-La música cambia automáticamente entre título, exploración y batalla, con pistas chiptune procedurales en `assets/audio/bgm/` que se reproducen en bucle mediante el autoload `MusicPlayer`.
-
-## Ejecutar
-
-Abre esta carpeta (`project.godot`) con Godot 4.4 o posterior y ejecuta el proyecto. Las ilustraciones, retratos, arenas, música/efectos y hojas de sprites se encuentran en `assets/`; se incluyen 95 sprites individuales recortados con transparencia, además de las hojas fuente originales.
-
-## Preparación Android
-
-El preset Android y el script reproducible están incluidos en [`ANDROID_BUILD.md`](ANDROID_BUILD.md). Tras instalar Godot, Java, Android SDK, `adb` y las plantillas Android de la misma versión de Godot, ejecuta `tools/build_android.sh` para generar `build/android/ProfesorDC-debug.apk`. Antes de exportar también puedes ejecutar `godot --headless --path . -s res://tests/smoke_test.gd` para validar automáticamente el proyecto. El repositorio no contiene una APK inventada ni claves privadas: el APK aparece únicamente después de una exportación real en un equipo con el SDK configurado.
+Aventura de exploración y combate desarrollada con Godot 4.7.2. Elige a Adrián, Ángel o Ailen, recorre diez mundos conectados, encuentra criaturas, enfrenta rivales visibles y combate en arenas en tiempo real. **PoketGame** es el nombre del juego; el Profesor DC permanece como personaje de la historia.
 
 ## Contenido
 
-La aventura incluye selección de protagonista y un prólogo ilustrado según la elección: Adrián conserva su historia y Ailen o Ángel tienen un prólogo conjunto nuevo. También incluye diez zonas, misiones, entrenadores por mundo, rivales, equipo de hasta seis criaturas, Pokédex, tienda, Centro de Criaturas, captura, postgame de registro completo y enfrentamiento legendario tras el Equipo Sombra. Consulta los guiones y las ilustraciones en [`story/`](story/).
+- **122 fichas en el catálogo:** 94 entradas numeradas y 28 Pokémon con nombre. Incluye a Llampi, Florita, Burbuja, Pikachu, Mew y Mewtwo. Las ilustraciones personalizadas de Llampi, Florita, Burbuja, Mew y Mewtwo están integradas; Mew se asocia con Ailen y Mewtwo con Adrián.
+- **Diez mundos y diez rivales visibles, uno por mundo:** un rival pixelado por zona, con perfil Pokémon propio. El género alterna mujer/hombre entre mundos.
+
+| Mundo | Rival | Género |
+| --- | --- | --- |
+| Pueblo Raíz | Lía | Mujer |
+| Ruta 1 | Bruno | Hombre |
+| Bosque Verde | Mara | Mujer |
+| Claro del Bosque | Leo | Hombre |
+| Arroyo Claro | Nerea | Mujer |
+| Puente Viejo | Tomás | Hombre |
+| Ruinas Grises | Dalia | Mujer |
+| Ladera Roca | Raúl | Hombre |
+| Cueva Roca | Selene | Mujer |
+| Cima del Cielo | Iván | Hombre |
+
+La aventura incluye mapa, misiones, equipo de hasta seis criaturas, tienda, Centro de Criaturas, captura y Pokédex, progreso guardado y enfrentamiento contra el Equipo Sombra. El prólogo de Adrián conserva su historia; Ailen y Ángel comparten un prólogo ilustrado con narración de voz opcional.
+
+## Combate y controles
+
+| Acción | Teclado / mando | Pantalla táctil |
+| --- | --- | --- |
+| Moverse por el mapa y esquivar en la arena | Flechas, WASD o mando | D-pad de cuatro direcciones |
+| Proyectil corto / medio / largo | `1` / `2` / `3` | Tres botones de ataque con color y alcance |
+| Hablar, recoger o interactuar en el mapa | `E` o `Enter` | **Interactuar** |
+| Abrir mochila / Pokédex / equipo / pausa | `I` / `P` / `Tab` / `Esc` | **Bolsa**, **Dex** y botones visibles |
+
+Las criaturas aparecen pequeñas en la arena. Los proyectiles toman el color de su tipo y causan menos daño para que haya tiempo de esquivar. Tras vencer una criatura salvaje, puedes usar una Pokébola para sumarla al equipo: se registra y muestra en la Pokédex. Si no quedan Pokébolas o no hay espacio, puedes dejarla ir.
+
+En el viewport de 320×180, los controles táctiles quedan en la franja inferior, fuera del campo de juego: D-pad de 24×31 px en el mapa y 28×31 px en la arena; ataques de 72×32 px. Las posiciones y solapamientos se revisaron para una pantalla móvil.
+
+Hay dos pistas musicales en bucle —exploración y arena— y efectos de sonido para confirmar, impactar y capturar. La voz del prólogo es opcional.
+
+## Desbloqueos y guardado
+
+Para obtener a Pikachu, vuelve a Pueblo Raíz, habla con el Profesor e introduce el código entregado por el usuario. Si tu equipo está lleno, podrás elegir qué criatura reemplazar. El progreso se guarda localmente.
+
+Tras ganar 20 batallas, puedes volver con el Profesor e intentar desbloquear a Mew y Mewtwo. El juego no revela ni sugiere la clave en sus textos; un intento incorrecto no bloquea nuevos intentos. Si el equipo está lleno, podrás elegir a quién sustituir. Esos dos Pokémon no aparecen en los santuarios postgame, de modo que solo se obtienen mediante la condición del Profesor.
+
+## Ejecutar y probar
+
+Abre `project.godot` con Godot 4.7.2 o posterior y ejecuta la escena principal. El proyecto incluye ilustraciones, fondos, retratos, arenas, música, efectos, voz y hojas de sprites en `assets/`. El archivo de guardado usa el directorio local de usuario de Godot.
+
+Antes de exportar, ejecuta la prueba de humo y las pruebas de combate/captura. La guía de [compilación Android](ANDROID_BUILD.md) describe la configuración requerida; el repositorio incluye el preset Android y un script de compilación reproducible.
 
 ## Vistas previas
 
 **Exploración del mapa**
 
-![Preview del mundo remasterizado](previews/preview-mundo-remaster.png)
+![Captura del mapa de PoketGame](previews/remaster-mapa-nuevo.png)
 
 **Combate en la arena**
 
-![Preview de batalla remasterizada](previews/preview-batalla-remaster.png)
+![Captura de la arena de acción de PoketGame](previews/remaster-arena.png)

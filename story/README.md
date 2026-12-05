@@ -1,8 +1,5 @@
-# Historias de Profesor DC
+# Historias de PoketGame
 
-La aventura conserva dos prólogos ilustrados, elegidos según el protagonista:
+El prólogo de Adrián, Llampi y el Profesor DC se conserva en `prologo-adrian.txt`. El guion conjunto de Ailen y Ángel está en `ailen-angel.txt`, con cinco ilustraciones y cinco clips de narración opcional integrados al visor de historia.
 
-- Al elegir a Adrián se muestra el prólogo existente, conservado en [`prologo-adrian.txt`](prologo-adrian.txt), con sus siete ilustraciones (`assets/graphics/story/1.jpg` a `7.jpg`).
-- Al elegir a Ailen o a Ángel se muestra la nueva historia conjunta, cuyo guion completo está en [`ailen-angel.txt`](ailen-angel.txt). Sus cinco imágenes son `assets/graphics/story/ailen_angel_1.png` a `ailen_angel_3.png`, `ailen_angel_4.jpg` y `ailen_angel_5.png`.
-
-La historia de Ailen y Ángel presenta su llegada al Laboratorio DC, la promesa de Ailen de encontrar a Mew, el encuentro con Florita y Burbuja, y el sueño de Ángel de atrapar a los legendarios. Las imágenes y el texto aparecen en el visor narrativo antes de entrar al mundo.
+Las imágenes de los prólogos están en `assets/graphics/story/`. Los clips de voz de Ailen y Ángel están en `assets/audio/story/`. Los fondos de arena y la portada entregada por el autor se encuentran separados en `assets/graphics/arenas` y `assets/graphics/branding`.

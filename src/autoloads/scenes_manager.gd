@@ -7,7 +7,12 @@ extends Node
 enum SceneType {WORLD, ENTITY, UI}
 
 
-@onready var main: Main = get_tree().current_scene as Main
+var main: Main:
+	get:
+		for child in get_tree().root.get_children():
+			if child is Main:
+				return child as Main
+		return null
 
 
 ## Adds a scene to the main one.

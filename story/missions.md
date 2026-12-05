@@ -1,4 +1,4 @@
-# Misiones del mundo — Profesor DC
+# Misiones del mundo — PoketGame
 
 La campaña usa un bucle único: **explorar → interactuar → encontrar criatura → arena → recompensa → desbloquear ruta**.
 
@@ -18,4 +18,4 @@ La salida este de cada zona verifica el número de criaturas capturadas. Si no s
 
 Los rivales se activan con `E` cerca de su personaje. Ángel requiere 2 criaturas, Ailen 4 y Adrián 6. Al ganar se otorgan monedas, se completa el hito correspondiente y se amplía el acceso a las siguientes rutas.
 
-Cada combate carga una imagen de `assets/graphics/arenas` según la zona. La lógica actual es una primera vertical: la arena ya está conectada al mundo y lista para sustituirse por el combate en tiempo real completo sin cambiar el flujo de misiones.
+Cada combate carga una imagen de `assets/graphics/arenas` según la zona y pasa a la arena de acción en tiempo real. Al terminar, la resolución de victoria, derrota, huida o captura actualiza el progreso y devuelve al jugador al mundo o al centro correspondiente.
