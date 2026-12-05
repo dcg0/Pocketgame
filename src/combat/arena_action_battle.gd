@@ -10,9 +10,9 @@ const SPRITE_SHEET := preload("res://assets/graphics/creatures/sprites_runtime.p
 const CREATURE_DB = preload("res://src/combat/creature_catalog.gd")
 const TYPE_GROUPS := {"Planta": 0, "Agua": 1, "Fuego": 2, "Eléctrico": 3}
 const SHOT_SPECS := [
-	{"name": "CORTO", "range": 96.0, "speed": 260.0, "damage": 6, "cooldown": 0.28, "radius": 3.4, "color": Color("#ffb347")},
-	{"name": "MEDIO", "range": 176.0, "speed": 195.0, "damage": 5, "cooldown": 0.42, "radius": 3.0, "color": Color("#46e0d2")},
-	{"name": "LARGO", "range": 288.0, "speed": 145.0, "damage": 7, "cooldown": 0.72, "radius": 2.7, "color": Color("#c28cff")}
+	{"name": "CORTO", "range": 96.0, "speed": 200.0, "damage": 6, "cooldown": 0.28, "radius": 3.4, "color": Color("#ffb347")},
+	{"name": "MEDIO", "range": 176.0, "speed": 150.0, "damage": 5, "cooldown": 0.42, "radius": 3.0, "color": Color("#46e0d2")},
+	{"name": "LARGO", "range": 288.0, "speed": 118.0, "damage": 7, "cooldown": 0.72, "radius": 2.7, "color": Color("#c28cff")}
 ]
 
 var creature: Dictionary = {}
@@ -29,6 +29,7 @@ var player_max_hp := 1
 var opponent_hp := 1
 var opponent_max_hp := 1
 var elapsed := 0.0
+var intro_timer := 1.8
 var enemy_shot_timer := 0.85
 var sprite_timer := 0.0
 var invulnerable_timer := 0.0
@@ -40,6 +41,10 @@ var sparks: Array[Dictionary] = []
 var cooldowns := [0.0, 0.0, 0.0]
 var shots: Array[Dictionary] = []
 var touch_directions := {"left": false, "right": false, "up": false, "down": false}
+var opponent_target_position := Vector2(258, 72)
+var opponent_move_timer := 0.0
+var opponent_move_speed := 38.0
+var opponent_rng := RandomNumberGenerator.new()
 var battle_over := false
 var emitted := false
 var message := "Muévete, esquiva y elige tu proyectil."
@@ -65,6 +70,10 @@ func setup(player_data: Dictionary, opponent_data: Dictionary, opponent_level: i
 	opponent_hp = opponent_max_hp
 	player_position = Vector2(52, 93)
 	opponent_position = Vector2(258, 72)
+	opponent_rng.randomize()
+	_choose_opponent_target()
+	message = _battle_intro_message()
+	intro_timer = 1.8
 	_build_fighters()
 	_build_hud()
 	set_process(true)
@@ -103,14 +112,14 @@ func _configure_fighter_sprite(sprite: Sprite2D, profile: Dictionary, opponent_s
 			var texture_size := individual_texture.get_size()
 			var fit_scale := minf(26.0 / texture_size.x, 28.0 / texture_size.y)
 			sprite.scale = Vector2.ONE * fit_scale
-			sprite.flip_h = opponent_side
+			sprite.flip_h = not opponent_side
 			return
 	sprite.texture = SPRITE_SHEET
 	sprite.hframes = 12
 	sprite.vframes = 8
 	sprite.frame_coords = Vector2i(_sprite_group(profile, opponent_side), 0)
 	sprite.scale = Vector2(0.82, 0.82)
-	sprite.flip_h = opponent_side
+	sprite.flip_h = not opponent_side
 
 func _sprite_group(profile: Dictionary, opponent_side := false) -> int:
 	var element := str(profile.get("type", "Normal"))
@@ -125,21 +134,29 @@ func _build_hud() -> void:
 	add_child(layer)
 	var top_panel := ColorRect.new()
 	top_panel.position = Vector2(0, 0)
-	top_panel.size = Vector2(320, 35)
+	top_panel.size = Vector2(320, 39)
 	top_panel.color = Color("#111b2b", 0.94)
 	layer.add_child(top_panel)
+	var status_panel := ColorRect.new()
+	status_panel.position = Vector2(5, 39)
+	status_panel.size = Vector2(310, 22)
+	status_panel.color = Color("#101b2b", 0.96)
+	layer.add_child(status_panel)
 
-	_add_label(str(creature.get("name", "Tu criatura")), Vector2(8, 2), Vector2(132, 12), 8, Color("#fff1cb"))
+	var player_name_label := _add_label(str(creature.get("name", "Tu criatura")), Vector2(8, 2), Vector2(138, 14), 9, Color("#fff1cb"))
+	player_name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var opponent_title := str(opponent.get("name", "Criatura salvaje"))
-	if not str(opponent.get("trainer_name", "")).is_empty():
-		opponent_title += " · " + str(opponent["trainer_name"])
-	_add_label(opponent_title, Vector2(180, 2), Vector2(132, 12), 8, Color("#fff1cb"))
-	player_bar = _add_bar(Vector2(8, 16), 112, Color("#6fda77"))
-	opponent_bar = _add_bar(Vector2(200, 16), 112, Color("#edc35d"))
-	player_hp_text = _add_label("", Vector2(8, 23), Vector2(112, 10), 6, Color("#edf3ef"))
-	opponent_hp_text = _add_label("", Vector2(200, 23), Vector2(112, 10), 6, Color("#edf3ef"))
-	message_label = _add_label(message, Vector2(58, 112), Vector2(254, 23), 7, Color("#ffffff"))
-	_add_label("ESQUIVA  ·  ATAQUES Y DIRECCIONES ABAJO", Vector2(72, 36), Vector2(239, 11), 6, Color("#fff1cb"))
+	var opponent_name_label := _add_label(opponent_title, Vector2(174, 2), Vector2(138, 14), 9, Color("#fff1cb"))
+	opponent_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	opponent_name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	player_bar = _add_bar(Vector2(8, 17), 112, Color("#6fda77"))
+	opponent_bar = _add_bar(Vector2(200, 17), 112, Color("#edc35d"))
+	player_hp_text = _add_label("", Vector2(8, 24), Vector2(112, 12), 9, Color("#edf3ef"))
+	opponent_hp_text = _add_label("", Vector2(200, 24), Vector2(112, 12), 9, Color("#edf3ef"))
+	message_label = _add_label(message, Vector2(10, 40), Vector2(300, 19), 11, Color("#ffffff"))
+	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	message_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
 	_build_dpad()
 	var short_button := _attack_button(_attack_button_text(0), Vector2(88, 144), _projectile_color_for(creature, 0), 0)
@@ -152,7 +169,32 @@ func _build_hud() -> void:
 		var escape := _small_button("Huir", Vector2(270, 51), Vector2(43, 31), Color("#604654"))
 		escape.pressed.connect(_escape)
 		combat_controls.append(escape)
+	_set_battle_controls_enabled(false)
 	_update_hud()
+
+func _battle_intro_message() -> String:
+	var opponent_name := str(opponent.get("name", "Criatura desconocida"))
+	if wild_encounter:
+		return "¡Apareció %s salvaje!" % opponent_name
+	var trainer_name := str(opponent.get("trainer_name", ""))
+	if not trainer_name.is_empty():
+		return "¡%s te desafía con %s!" % [trainer_name, opponent_name]
+	return "¡Te enfrentarás a %s!" % opponent_name
+
+func _set_battle_controls_enabled(enabled: bool) -> void:
+	for control in combat_controls + direction_controls:
+		if control is BaseButton:
+			(control as BaseButton).disabled = not enabled
+
+func _choose_opponent_target() -> void:
+	var candidate := opponent_position
+	for _attempt in range(8):
+		candidate = Vector2(opponent_rng.randf_range(56.0, 298.0), opponent_rng.randf_range(56.0, 125.0))
+		if candidate.distance_to(opponent_position) >= 58.0:
+			break
+	opponent_target_position = candidate
+	opponent_move_speed = opponent_rng.randf_range(34.0, 44.0)
+	opponent_move_timer = opponent_rng.randf_range(1.6, 2.4)
 
 func _build_dpad() -> void:
 	var up := _direction_button("▲", Vector2(29, 117), "up")
@@ -172,9 +214,9 @@ func _set_touch_direction(direction: String, pressed: bool) -> void:
 
 func _attack_button(text: String, pos: Vector2, color: Color, index: int) -> Button:
 	var button := _small_button(text, pos, Vector2(72, 32), color.darkened(0.55))
-	button.add_theme_color_override("font_color", color.lightened(0.35))
+	button.add_theme_color_override("font_color", Color("#ffffff"))
 	button.add_theme_color_override("font_hover_color", Color.WHITE)
-	button.add_theme_font_size_override("font_size", 7)
+	button.add_theme_font_size_override("font_size", 10)
 	button.pressed.connect(Callable(self, "_fire_player_shot").bind(index))
 	return button
 
@@ -196,8 +238,8 @@ func _attack_button_text(index: int) -> String:
 	var spec: Dictionary = SHOT_SPECS[index]
 	var move: Dictionary = _move_profile_for(creature, index)
 	var move_name := str(move.get("name", spec["name"]))
-	if move_name.length() > 10:
-		move_name = move_name.substr(0, 9) + "…"
+	if move_name.length() > 8:
+		move_name = move_name.substr(0, 7) + "…"
 	return "%d %s\n%d px" % [index + 1, move_name, int(spec["range"])]
 
 func _small_button(text: String, pos: Vector2, size: Vector2, color: Color) -> Button:
@@ -206,7 +248,7 @@ func _small_button(text: String, pos: Vector2, size: Vector2, color: Color) -> B
 	button.position = pos
 	button.size = size
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 8)
+	button.add_theme_font_size_override("font_size", 10)
 	button.add_theme_color_override("font_color", Color("#fff9eb"))
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(color, 0.88)
@@ -241,7 +283,7 @@ func _add_label(text: String, pos: Vector2, size: Vector2, font_size: int, color
 	label.text = text
 	label.position = pos
 	label.size = size
-	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_font_size_override("font_size", maxi(font_size, 10))
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_shadow_color", Color("#15202b"))
 	label.add_theme_constant_override("shadow_offset_x", 1)
@@ -285,6 +327,12 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if battle_over:
 		return
+	var in_intro := intro_timer > 0.0
+	if in_intro:
+		intro_timer = maxf(0.0, intro_timer - delta)
+		if intro_timer <= 0.0:
+			message = "Muévete, esquiva y elige tu proyectil."
+			_set_battle_controls_enabled(true)
 	elapsed += delta
 	sprite_timer += delta
 	invulnerable_timer = maxf(0.0, invulnerable_timer - delta)
@@ -301,15 +349,13 @@ func _process(delta: float) -> void:
 	var keyboard := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var touch := Vector2(float(touch_directions["right"]) - float(touch_directions["left"]), float(touch_directions["down"]) - float(touch_directions["up"]))
 	var movement := (keyboard + touch).limit_length(1.0)
-	if movement.length() > 0.05:
+	if not in_intro and movement.length() > 0.05:
 		player_position += movement * 108.0 * delta
 		player_position.x = clampf(player_position.x, 18.0, 222.0)
 		player_position.y = clampf(player_position.y, 49.0, 124.0)
-		player_sprite.flip_h = movement.x < -0.05
 	player_sprite.position = player_position
 	player_sprite.modulate = Color("#ffffff") if player_hit_flash <= 0.0 or int(elapsed * 35.0) % 2 == 0 else Color("#ff6f6f")
-	opponent_position = Vector2(257.0 + sin(elapsed * 1.45) * 17.0, 73.0 + sin(elapsed * 1.8) * 14.0)
-	opponent_sprite.position = opponent_position
+	_update_opponent_movement(delta)
 	opponent_sprite.modulate = Color("#ffffff") if opponent_hit_flash <= 0.0 or int(elapsed * 35.0) % 2 == 0 else Color("#fff1a8")
 	if sprite_timer >= 0.22:
 		sprite_timer = 0.0
@@ -317,17 +363,36 @@ func _process(delta: float) -> void:
 			player_sprite.frame_coords.x = _sprite_group(creature) * 3 + posmod(player_sprite.frame_coords.x + 1, 3)
 		if opponent_sprite.hframes > 1:
 			opponent_sprite.frame_coords.x = _sprite_group(opponent, true) * 3 + posmod(opponent_sprite.frame_coords.x + 1, 3)
-	enemy_shot_timer -= delta
-	if enemy_shot_timer <= 0.0:
-		_fire_enemy_shot()
-		enemy_shot_timer = 1.05 if wild_encounter else 0.88
+	if not in_intro:
+		enemy_shot_timer -= delta
+		if enemy_shot_timer <= 0.0:
+			_fire_enemy_shot()
+			enemy_shot_timer = 1.2 if wild_encounter else 1.05
 	_update_shots(delta)
 	_update_hud()
 	queue_redraw()
 
+func _update_opponent_movement(delta: float) -> void:
+	opponent_move_timer -= delta
+	if opponent_move_timer <= 0.0 or opponent_position.distance_to(opponent_target_position) <= 3.0:
+		_choose_opponent_target()
+	opponent_position = opponent_position.move_toward(opponent_target_position, opponent_move_speed * delta)
+	opponent_position.x = clampf(opponent_position.x, 56.0, 298.0)
+	opponent_position.y = clampf(opponent_position.y, 56.0, 125.0)
+	opponent_sprite.position = opponent_position
+	_update_fighter_orientations()
+
+func _update_fighter_orientations() -> void:
+	if not is_instance_valid(player_sprite) or not is_instance_valid(opponent_sprite):
+		return
+	if is_equal_approx(player_position.x, opponent_position.x):
+		return
+	player_sprite.flip_h = player_position.x < opponent_position.x
+	opponent_sprite.flip_h = opponent_position.x < player_position.x
+
 
 func _fire_player_shot(index: int) -> void:
-	if battle_over or index < 0 or index >= SHOT_SPECS.size() or float(cooldowns[index]) > 0.0:
+	if battle_over or intro_timer > 0.0 or index < 0 or index >= SHOT_SPECS.size() or float(cooldowns[index]) > 0.0:
 		return
 	var spec: Dictionary = SHOT_SPECS[index]
 	var move: Dictionary = _move_profile_for(creature, index)
@@ -359,7 +424,7 @@ func _fire_enemy_shot() -> void:
 	var enemy_color := _projectile_color_for(opponent, enemy_move_index)
 	shots.append({
 		"side": "enemy", "position": opponent_position + direction * 14.0, "direction": direction,
-		"travel": 0.0, "range": 260.0, "speed": 104.0, "damage": 3,
+		"travel": 0.0, "range": 260.0, "speed": 78.0, "damage": 3,
 		"radius": 3.0, "color": enemy_color, "trail": enemy_color.lightened(0.18),
 		"move_name": str(enemy_move.get("name", "Ataque rival"))
 	})

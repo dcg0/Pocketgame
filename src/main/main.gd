@@ -15,11 +15,13 @@ const BATTLE_MUSIC_PATH := "res://assets/audio/music/arena_combate.mp3"
 const UI_SFX_PATH := "res://assets/audio/sfx/ui_confirmacion.mp3"
 const IMPACT_SFX_PATH := "res://assets/audio/sfx/impacto_elemental.mp3"
 const CAPTURE_SFX_PATH := "res://assets/audio/sfx/captura_exitosa.mp3"
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 const TOTAL_MAIN_MISSIONS := 42
 const PIKACHU_SECRET_CODE := "angelin cara de calcetin"
-const LEGENDARY_SECRET_CODE := "007"
-const SECRET_CREATURE_NAMES := ["Mew", "Mewtwo"]
+const AILEN_MEW_SECRET_CODE := "000"
+const ADRIAN_MEWTWO_SECRET_CODE := "123"
+const SECRET_BATTLE_REQUIREMENT := 20
+const PIKACHU_CAPTURE_REQUIREMENT := 3
 const CREATURE_DB = preload("res://src/combat/creature_catalog.gd")
 const ZONES := [
 	"Pueblo Raíz", "Ruta 1", "Bosque Verde", "Claro del Bosque", "Arroyo Claro",
@@ -81,19 +83,80 @@ const WORLD_RIVALS := [
 	{"name": "Selene", "gender": "Mujer", "pokemon": "Lapras", "shirt": Color("#568bb2"), "position": Vector2(198, 108)},
 	{"name": "Iván", "gender": "Hombre", "pokemon": "Dragonite", "shirt": Color("#cf9b48"), "position": Vector2(196, 72)}
 ]
-const AILEN_ANGEL_STORY_IMAGES := [
+const AILEN_STORY_IMAGES := [
 	"res://assets/graphics/story/ailen_angel_1.png",
 	"res://assets/graphics/story/ailen_angel_2.png",
 	"res://assets/graphics/story/ailen_angel_3.png",
 	"res://assets/graphics/story/ailen_angel_4.jpg",
 	"res://assets/graphics/story/ailen_angel_5.png"
 ]
-const AILEN_ANGEL_STORY_AUDIO := [
-	"res://assets/audio/story/ailen_angel_01.wav",
-	"res://assets/audio/story/ailen_angel_02.wav",
-	"res://assets/audio/story/ailen_angel_03.wav",
-	"res://assets/audio/story/ailen_angel_04.wav",
-	"res://assets/audio/story/ailen_angel_05.wav"
+const AILEN_STORY_AUDIO := [
+	"res://assets/audio/story/ailen_01.ogg",
+	"res://assets/audio/story/ailen_02.ogg",
+	"res://assets/audio/story/ailen_03.ogg",
+	"res://assets/audio/story/ailen_04.ogg",
+	"res://assets/audio/story/ailen_05.ogg"
+]
+const AILEN_STORY_LINES := [
+	"Ailen llegó al laboratorio con su hermano Ángel. Era observadora, valiente y sentía curiosidad por las criaturas que vivían más allá de su pueblo. Desde pequeña soñaba con explorar el mundo Pokémon.",
+	"Al descubrir vacía la sala blindada, Ailen preguntó por Mew. Aunque todos creían que estaba muy lejos, ella decidió que algún día volvería a encontrarlo y demostraría que la amistad abre caminos.",
+	"El Profesor DC le presentó a Florita. Ailen reconoció de inmediato su ternura y su fuerza; juntas aprenderían a confiar, a cuidar de cada compañero y a crecer en cada desafío.",
+	"En los caminos y bosques, Ailen entrenó a Florita, hizo nuevas amistades y descubrió que cada Pokémon tiene un talento especial que puede ayudar a todo el equipo.",
+	"Los retos la hicieron más paciente y decidida. Con Florita a su lado, Ailen siguió avanzando, con la esperanza de volver a ver a Mew y convertirse en una gran Maestra Pokémon."
+]
+const ANGEL_STORY_IMAGES := [
+	"res://assets/graphics/story/angel/angel_cover.jpg",
+	"res://assets/graphics/story/angel/angel_lab.jpg",
+	"res://assets/graphics/story/angel/angel_lab.jpg",
+	"res://assets/graphics/story/angel/angel_advice.jpg",
+	"res://assets/graphics/story/angel/angel_advice.jpg",
+	"res://assets/graphics/story/angel/angel_advice.jpg",
+	"res://assets/graphics/story/angel/angel_journey.jpg",
+	"res://assets/graphics/story/angel/angel_journey.jpg",
+	"res://assets/graphics/story/angel/angel_journey.jpg",
+	"res://assets/graphics/story/angel/angel_journey.jpg",
+	"res://assets/graphics/story/angel/angel_journey.jpg",
+	"res://assets/graphics/story/angel/angel_journey.jpg",
+	"res://assets/graphics/story/angel/angel_cover.jpg"
+]
+const ANGEL_STORY_AUDIO := [
+	"res://assets/audio/story/angel_01.ogg",
+	"res://assets/audio/story/angel_02.ogg",
+	"res://assets/audio/story/angel_03.ogg",
+	"res://assets/audio/story/angel_04.ogg",
+	"res://assets/audio/story/angel_05.ogg",
+	"res://assets/audio/story/angel_06.ogg",
+	"res://assets/audio/story/angel_07.ogg",
+	"res://assets/audio/story/angel_08.ogg",
+	"res://assets/audio/story/angel_09.ogg",
+	"res://assets/audio/story/angel_10.ogg",
+	"res://assets/audio/story/angel_11.ogg",
+	"res://assets/audio/story/angel_12.ogg",
+	"res://assets/audio/story/angel_13.ogg"
+]
+const ANGEL_STORY_LINES := [
+	"Había una vez un niño pequeño llamado Ángel, que vivía en un pueblecito rodeado de árboles y caminos de tierra. Desde muy chiquito, soñaba con recorrer el mundo, conocer criaturas increíbles y convertirse en Maestro Pokémon.",
+	"Una mañana, el sol entró suave por su ventana. Ángel abrió los ojos, estiró los brazos y sintió que ese día era diferente. Se puso sus zapatos, tomó su mochila vieja y corrió hacia la casa de su tío DC.",
+	"Su tío DC era el mejor conocedor de Pokémon de toda la región. Lo esperaba en el porche con una sonrisa cálida: «Sabía que vendrías hoy, Ángel».",
+	"«El camino no siempre será fácil. Habrá días de lluvia, batallas difíciles y momentos en que te sentirás perdido. Por eso quiero darte algo muy especial».",
+	"Se acercó y le susurró tres enseñanzas: «Confía en tu corazón, no solo en la fuerza. Trata a cada Pokémon como a tu mejor amigo. Nunca te rindas, incluso cuando todo parezca perdido».",
+	"«Recuerda estas palabras en cada apuro. No son hechizos, pero te ayudarán más que cualquier herramienta». Ángel asintió con los ojos brillantes, se despidió y comenzó su viaje.",
+	"Los primeros pasos fueron emocionantes, pero pronto llegaron los retos. En el primer gimnasio, su pequeño Pokémon perdió. Ángel se sentó en el suelo, con lágrimas en los ojos.",
+	"Entonces recordó la primera enseñanza: confiar en su corazón, no solo en la fuerza. Se secó las lágrimas, abrazó a su compañero y juntos practicaron hasta el amanecer.",
+	"Meses después, se perdió en un bosque oscuro y no sabía por dónde salir. Cansado y solo, recordó que nunca debía rendirse. Respiró hondo, siguió las estrellas y encontró el camino de regreso.",
+	"Con el tiempo, su equipo creció en fuerza, pero sobre todo en amistad. Ángel no ganaba por tener Pokémon poderosos, sino porque los amaba y ellos lo amaban a él.",
+	"Pasaron los años. Ángel superó gimnasios, desafíos y la Liga. Frente al último y más fuerte rival, recordó las palabras de DC, miró a sus compañeros y luchó con el corazón.",
+	"Cuando terminó el combate, el estadio estalló en aplausos. Ángel levantó la copa como alguien que había crecido junto a sus amigos. Se convirtió en el mejor Maestro Pokémon.",
+	"Aunque recorrió regiones enteras y conoció lugares maravillosos, siempre supo que lo más valioso lo recibió en el porche de su tío: tres enseñanzas que ningún trofeo podría igualar."
+]
+const ADRIAN_STORY_AUDIO := [
+	"res://assets/audio/story/adrian_01.ogg",
+	"res://assets/audio/story/adrian_02.ogg",
+	"res://assets/audio/story/adrian_03.ogg",
+	"res://assets/audio/story/adrian_04.ogg",
+	"res://assets/audio/story/adrian_05.ogg",
+	"res://assets/audio/story/adrian_06.ogg",
+	"res://assets/audio/story/adrian_07.ogg"
 ]
 const AILEN_ANGEL_STORY_LINES := [
 	"Una camioneta cargada de cajas deja a Ailen y Ángel frente al laboratorio. Mamá los encarga al Profesor DC y les pide que esperen a Adrián.",
@@ -134,8 +197,10 @@ var enemy_level := 3
 var active_index := 0
 var team: Array[Dictionary] = []
 var pikachu_unlocked := false
-var legendary_secret_unlocked := false
+var mew_unlocked := false
+var mewtwo_unlocked := false
 var battle_wins := 0
+var wild_capture_count := 0
 var professor_code_input: LineEdit
 var professor_code_feedback: Label
 var inventory := {"Pociones": 3, "Pokébolas": 5, "Monedas": 0}
@@ -163,13 +228,13 @@ var world_touch_directions := {"left": false, "right": false, "up": false, "down
 
 var active_story_id := "adrian"
 var story_lines := [
-	"La campana de la escuela acaba de sonar. %s corre hasta el Laboratorio DC: su tío, el Profesor, le espera." ,
-	"—Llegas tarde —dice el Profesor—. Los iniciales ya tienen hogar. Solo queda Llampi, inquieto y todavía sin domar." ,
-	"Al abrir la vitrina, Llampi lanza una llamarada. Un instante después salta a tus brazos. La aventura empieza con una amistad." ,
-	"Ángel y Ailen se adelantan entre risas. Los tres tienen mucho que aprender antes de poder recorrer las rutas." ,
-	"El Profesor te entrega una Pokédex y algunas provisiones. Las criaturas que encuentres quedarán registradas." ,
-	"—Cuida de tus amigos —te recuerda—. Y no te separes de ellos. Algo extraño se mueve más allá del bosque." ,
-	"Con tu nueva compañera a tu lado, sales del laboratorio. La aventura de PoketGame te espera."
+	"La campana sonó. Adrián corrió al laboratorio de su tío, el Profesor, listo para elegir compañero.",
+	"Llegó tarde: los iniciales ya tenían hogar. Solo quedaba Llampi, pequeño, inquieto y de tipo Fuego.",
+	"Llampi lanzó una llamarada al salir de la vitrina. Adrián no huyó: le ofreció la mano y nació una amistad.",
+	"Ángel y Ailen lo esperaban. Los tres prometieron recorrer juntos cada ruta.",
+	"El Profesor le entregó una Pokédex, provisiones y un mapa. Cada criatura tendría un lugar en su registro.",
+	"Adrián prometió cuidar de sus amigos. Más allá del bosque, algo misterioso empezaba a despertar.",
+	"Con Llampi a su lado, cruzó la puerta. Así comenzó su aventura en PoketGame."
 ]
 
 func _ready() -> void:
@@ -265,7 +330,7 @@ func _label(text: String, pos: Vector2, size: Vector2, font_size := 8, color := 
 	label.text = text
 	label.position = pos
 	label.size = size
-	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_font_size_override("font_size", maxi(font_size, 10))
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_shadow_color", Color("#15202b"))
 	label.add_theme_constant_override("shadow_offset_x", 1)
@@ -281,7 +346,7 @@ func _button(text: String, pos: Vector2, size: Vector2, callback: Callable, font
 	button.position = pos
 	button.size = size
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", font_size)
+	button.add_theme_font_size_override("font_size", maxi(font_size, 10))
 	button.add_theme_color_override("font_color", Color("#fff8e8"))
 	button.add_theme_color_override("font_hover_color", Color("#fff2b0"))
 	button.add_theme_color_override("font_pressed_color", Color("#ffffff"))
@@ -317,11 +382,11 @@ func _panel(pos: Vector2, size: Vector2, color := Color("#172637"), alpha := 0.9
 
 func _portrait(path: String, pos: Vector2, size: Vector2) -> void:
 	var portrait := TextureRect.new()
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	portrait.texture = load(path)
 	portrait.position = pos
 	portrait.size = size
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui_parent.add_child(portrait)
 
@@ -334,21 +399,23 @@ func _show_title() -> void:
 	background.size = VIEW_SIZE
 	ui_parent.add_child(background)
 	var art := TextureRect.new()
-	art.texture = load("res://assets/graphics/branding/poketgameportada.jpg")
-	art.position = Vector2(166, 18)
-	art.size = Vector2(138, 147)
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.texture = load("res://assets/graphics/branding/portada_principal.png")
+	art.position = Vector2.ZERO
+	art.size = VIEW_SIZE
 	ui_parent.add_child(art)
-	_label("POKETGAME", Vector2(18, 16), Vector2(144, 26), 17, Color("#f2bd51"))
-	_label("UNA AVENTURA DE CRIATURAS", Vector2(20, 44), Vector2(142, 18), 8)
-	_label("Explora. Captura. Cuida a tu equipo.", Vector2(20, 65), Vector2(140, 23), 7, Color("#d8e4e8"))
+	var shade := ColorRect.new()
+	shade.position = Vector2(0, 132)
+	shade.size = Vector2(320, 48)
+	shade.color = Color("#101b2b", 0.90)
+	ui_parent.add_child(shade)
+	_label("POKETGAME", Vector2(6, 132), Vector2(308, 14), 10, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if FileAccess.file_exists(SAVE_PATH):
-		_button("CONTINUAR", Vector2(22, 102), Vector2(128, 22), _continue_game, 9)
-		_button("NUEVA AVENTURA", Vector2(22, 129), Vector2(128, 22), _show_selection, 8)
+		_button("CONTINUAR", Vector2(26, 148), Vector2(128, 22), _continue_game, 9)
+		_button("NUEVA AVENTURA", Vector2(166, 148), Vector2(128, 22), _show_selection, 8)
 	else:
-		_button("COMENZAR", Vector2(22, 112), Vector2(128, 25), _show_selection, 10)
-	_label("Flechas / WASD   ·   E interactuar", Vector2(12, 159), Vector2(296, 12), 7, Color("#d3dbdf"))
+		_button("COMENZAR", Vector2(92, 148), Vector2(136, 22), _show_selection, 10)
 
 func _show_selection() -> void:
 	phase = "selection"
@@ -373,12 +440,13 @@ func _choose_character(character: String) -> void:
 	selected_character = character
 	starter = str(CHARACTER_DATA[character]["starter"])
 	story_page = 0
-	if character == "Ailen" or character == "Ángel":
-		active_story_id = "ailen_angel"
-	else:
-		active_story_id = "adrian"
-		story_lines[0] = "La campana de la escuela acaba de sonar. Adrián corre al Laboratorio DC para ver a su tío, el Profesor DC."
-		story_lines[1] = "—Llegas tarde —dice su tío—. Solo queda Llampi, de Fuego; todavía es un poco salvaje."
+	match character:
+		"Ailen":
+			active_story_id = "ailen"
+		"Ángel":
+			active_story_id = "angel"
+		_:
+			active_story_id = "adrian"
 	_save_game()
 	_show_story()
 
@@ -389,12 +457,13 @@ func _show_story() -> void:
 	bg.color = Color("#101b2b")
 	bg.size = VIEW_SIZE
 	ui_parent.add_child(bg)
-	var is_ailen_angel_story := active_story_id == "ailen_angel"
+	var is_character_story := active_story_id == "ailen" or active_story_id == "angel"
 	var page_count := _story_page_count()
+	var current_lines := _story_lines_for_active()
 	var story_image := TextureRect.new()
 	story_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	if is_ailen_angel_story:
-		story_image.texture = load(AILEN_ANGEL_STORY_IMAGES[story_page])
+	if is_character_story:
+		story_image.texture = load(_story_image_paths()[story_page])
 		story_image.position = Vector2(8, 8)
 		story_image.size = Vector2(124, 136)
 		story_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -404,15 +473,16 @@ func _show_story() -> void:
 		story_image.size = Vector2(292, 105)
 		story_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	ui_parent.add_child(story_image)
-	if is_ailen_angel_story:
+	if is_character_story:
 		var text_panel := ColorRect.new()
 		text_panel.position = Vector2(138, 8)
 		text_panel.size = Vector2(174, 136)
 		text_panel.color = Color("#172638")
 		ui_parent.add_child(text_panel)
-		_label("AILEN Y ÁNGEL", Vector2(145, 11), Vector2(105, 12), 7, Color("#f2bd51"))
+		var protagonist_name := "AILEN" if active_story_id == "ailen" else "ÁNGEL"
+		_label("HISTORIA DE %s" % protagonist_name, Vector2(145, 11), Vector2(160, 12), 7, Color("#f2bd51"))
 		_label("ESCENA %d / %d" % [story_page + 1, page_count], Vector2(145, 26), Vector2(154, 11), 7, Color("#a9d9e8"))
-		_label(AILEN_ANGEL_STORY_LINES[story_page], Vector2(145, 43), Vector2(160, 95), 8)
+		_label(str(current_lines[story_page]), Vector2(145, 41), Vector2(160, 101), 8)
 		_button("Saltar", Vector2(258, 9), Vector2(48, 17), _begin_adventure, 7)
 		_button("Detener" if story_narration_active else "Narrar", Vector2(126, 154), Vector2(68, 19), _toggle_story_narration, 7)
 	else:
@@ -422,18 +492,33 @@ func _show_story() -> void:
 		shade.color = Color("#101b2b", 0.82)
 		ui_parent.add_child(shade)
 		_label("PRÓLOGO  %d / %d" % [story_page + 1, page_count], Vector2(20, 91), Vector2(280, 12), 7, Color("#f2bd51"))
-		_label(story_lines[story_page], Vector2(14, 116), Vector2(292, 34), 8)
+		_label(str(current_lines[story_page]), Vector2(14, 116), Vector2(292, 34), 8)
 		_button("Saltar", Vector2(8, 8), Vector2(48, 17), _begin_adventure, 7)
+		_button("Detener" if story_narration_active else "Narrar", Vector2(126, 154), Vector2(68, 19), _toggle_story_narration, 7)
 		if story_page > 0:
 			_button("Atrás", Vector2(52, 154), Vector2(68, 19), _previous_story_page, 7)
 	_button("Continuar" if story_page < page_count - 1 else "Entrar al mundo", Vector2(200, 154), Vector2(112, 19), _next_story_page, 7)
 
 func _story_page_count() -> int:
-	return AILEN_ANGEL_STORY_LINES.size() if active_story_id == "ailen_angel" else story_lines.size()
+	return _story_lines_for_active().size()
+
+func _story_lines_for_active() -> Array:
+	match active_story_id:
+		"ailen":
+			return AILEN_STORY_LINES
+		"angel":
+			return ANGEL_STORY_LINES
+		_:
+			return story_lines
+
+func _story_image_paths() -> Array:
+	if active_story_id == "ailen":
+		return AILEN_STORY_IMAGES
+	if active_story_id == "angel":
+		return ANGEL_STORY_IMAGES
+	return []
 
 func _toggle_story_narration() -> void:
-	if active_story_id != "ailen_angel":
-		return
 	if story_narration_active:
 		_stop_story_narration()
 		_show_story()
@@ -444,6 +529,15 @@ func _toggle_story_narration() -> void:
 	_show_story()
 	_play_current_story_narration()
 
+func _story_audio_paths() -> Array:
+	match active_story_id:
+		"ailen":
+			return AILEN_STORY_AUDIO
+		"angel":
+			return ANGEL_STORY_AUDIO
+		_:
+			return ADRIAN_STORY_AUDIO
+
 func _ensure_story_narration_player() -> void:
 	if is_instance_valid(story_narration_player):
 		return
@@ -453,11 +547,12 @@ func _ensure_story_narration_player() -> void:
 	story_narration_player.finished.connect(_on_story_narration_finished)
 
 func _play_current_story_narration() -> void:
-	if story_page < 0 or story_page >= AILEN_ANGEL_STORY_AUDIO.size():
+	var audio_paths: Array = _story_audio_paths()
+	if story_page < 0 or story_page >= audio_paths.size():
 		_stop_story_narration()
 		_show_story()
 		return
-	var audio_path: String = AILEN_ANGEL_STORY_AUDIO[story_page]
+	var audio_path := str(audio_paths[story_page])
 	if not ResourceLoader.exists(audio_path):
 		push_warning("No se encontró el audio de narración: %s" % audio_path)
 		_stop_story_narration()
@@ -475,7 +570,8 @@ func _play_current_story_narration() -> void:
 func _on_story_narration_finished() -> void:
 	if not story_narration_active:
 		return
-	if story_page < AILEN_ANGEL_STORY_AUDIO.size() - 1:
+	var audio_paths: Array = _story_audio_paths()
+	if story_page < audio_paths.size() - 1:
 		story_page += 1
 		_show_story()
 		_play_current_story_narration()
@@ -528,13 +624,18 @@ func _begin_adventure() -> void:
 	active_index = 0
 	team.clear()
 	pikachu_unlocked = false
-	legendary_secret_unlocked = false
+	mew_unlocked = false
+	mewtwo_unlocked = false
 	battle_wins = 0
+	wild_capture_count = 0
 	seen_creatures.clear()
 	caught_creatures.clear()
 	completed_mission_ids.clear()
 	beaten_rivals.clear()
 	collected_zone_items.clear()
+	postgame_unlocked = false
+	legendary_defeated = false
+	defeated_legendaries.clear()
 	inventory = {"Pociones": 3, "Pokébolas": 5, "Monedas": 0}
 	if selected_character == "Adrián":
 		inventory["Pociones"] = 4
@@ -597,8 +698,10 @@ func _save_game() -> void:
 	cfg.set_value("game", "active_index", active_index)
 	cfg.set_value("game", "team", team)
 	cfg.set_value("game", "pikachu_unlocked", pikachu_unlocked)
-	cfg.set_value("game", "legendary_secret_unlocked", legendary_secret_unlocked)
+	cfg.set_value("game", "mew_unlocked", mew_unlocked)
+	cfg.set_value("game", "mewtwo_unlocked", mewtwo_unlocked)
 	cfg.set_value("game", "battle_wins", battle_wins)
+	cfg.set_value("game", "wild_capture_count", wild_capture_count)
 	cfg.set_value("game", "inventory", inventory)
 	cfg.set_value("game", "seen_creatures", seen_creatures)
 	cfg.set_value("game", "caught_creatures", caught_creatures)
@@ -639,7 +742,9 @@ func _load_game() -> bool:
 	if team.is_empty():
 		return false
 	pikachu_unlocked = bool(cfg.get_value("game", "pikachu_unlocked", false))
-	legendary_secret_unlocked = bool(cfg.get_value("game", "legendary_secret_unlocked", false))
+	mew_unlocked = bool(cfg.get_value("game", "mew_unlocked", false))
+	mewtwo_unlocked = bool(cfg.get_value("game", "mewtwo_unlocked", false))
+	var legacy_secret_unlocked := bool(cfg.get_value("game", "legendary_secret_unlocked", false))
 	battle_wins = maxi(0, int(cfg.get_value("game", "battle_wins", 0)))
 	active_index = clampi(active_index, 0, team.size() - 1)
 	var saved_inventory: Variant = cfg.get_value("game", "inventory", {})
@@ -649,6 +754,37 @@ func _load_game() -> bool:
 			inventory[item_name] = maxi(0, int(saved_inventory.get(item_name, inventory[item_name])))
 	seen_creatures = _to_string_array(cfg.get_value("game", "seen_creatures", [starter]))
 	caught_creatures = _to_string_array(cfg.get_value("game", "caught_creatures", [starter]))
+	if legacy_secret_unlocked and battle_wins >= SECRET_BATTLE_REQUIREMENT:
+		if selected_character == "Ailen":
+			mew_unlocked = true
+		elif selected_character == "Adrián":
+			mewtwo_unlocked = true
+	if selected_character != "Ailen":
+		mew_unlocked = false
+		team = _remove_creature_from_team(team, "Mew")
+		caught_creatures.erase("Mew")
+	if selected_character != "Adrián":
+		mewtwo_unlocked = false
+		team = _remove_creature_from_team(team, "Mewtwo")
+		caught_creatures.erase("Mewtwo")
+	wild_capture_count = maxi(0, int(cfg.get_value("game", "wild_capture_count", _legacy_wild_capture_count())))
+	if battle_wins < SECRET_BATTLE_REQUIREMENT:
+		mew_unlocked = false
+		mewtwo_unlocked = false
+	if not mew_unlocked:
+		team = _remove_creature_from_team(team, "Mew")
+		caught_creatures.erase("Mew")
+	if not mewtwo_unlocked:
+		team = _remove_creature_from_team(team, "Mewtwo")
+		caught_creatures.erase("Mewtwo")
+	if wild_capture_count < PIKACHU_CAPTURE_REQUIREMENT:
+		pikachu_unlocked = false
+	if not pikachu_unlocked:
+		team = _remove_creature_from_team(team, "Pikachu")
+		caught_creatures.erase("Pikachu")
+	if team.is_empty():
+		return false
+	active_index = clampi(active_index, 0, team.size() - 1)
 	completed_mission_ids = _to_int_array(cfg.get_value("game", "completed_mission_ids", []))
 	beaten_rivals = _to_string_array(cfg.get_value("game", "beaten_rivals", []))
 	collected_zone_items = _to_int_array(cfg.get_value("game", "collected_zone_items", []))
@@ -660,6 +796,19 @@ func _load_game() -> bool:
 	if int(cfg.get_value("game", "save_version", 1)) < SAVE_VERSION:
 		_save_game()
 	return true
+
+func _legacy_wild_capture_count() -> int:
+	var legacy_captures := caught_creatures.duplicate()
+	for gifted_name in [starter, "Pikachu", "Mew", "Mewtwo"]:
+		legacy_captures.erase(gifted_name)
+	return legacy_captures.size()
+
+func _remove_creature_from_team(source_team: Array[Dictionary], creature_name: String) -> Array[Dictionary]:
+	var filtered: Array[Dictionary] = []
+	for member in source_team:
+		if str(member.get("name", "")) != creature_name:
+			filtered.append(member)
+	return filtered
 
 func _normalize_defeated_legendaries(value: Variant) -> Array[String]:
 	var normalized: Array[String] = []
@@ -698,10 +847,16 @@ func _show_world(message := "") -> void:
 	mission_label = _label("", Vector2(8, 2), Vector2(222, 18), 7, Color("#fff4d3"))
 	zone_label = _label("", Vector2(226, 2), Vector2(86, 18), 7, Color("#ffe19a"))
 	zone_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var hud := _label("Equipo %d/6   $%d   P %d   B %d" % [team.size(), inventory["Monedas"], inventory["Pociones"], inventory["Pokébolas"]], Vector2(8, 18), Vector2(220, 11), 6, Color("#f4e9c9"))
+	var hud := _label("Equipo %d/6   $%d   P %d   B %d" % [team.size(), inventory["Monedas"], inventory["Pociones"], inventory["Pokébolas"]], Vector2(8, 20), Vector2(220, 12), 6, Color("#f4e9c9"))
 	hud.name = "InventoryHUD"
 	party_label = hud
-	message_label = _label(status_text, Vector2(78, 148), Vector2(156, 28), 7)
+	var message_panel := ColorRect.new()
+	message_panel.position = Vector2(76, 146)
+	message_panel.size = Vector2(160, 34)
+	message_panel.color = Color("#101b2b", 0.94)
+	ui_parent.add_child(message_panel)
+	message_label = _label(status_text, Vector2(78, 147), Vector2(156, 32), 7)
+	message_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_world_touch_controls()
 	var bag_button := _button("Bolsa", Vector2(224, 115), Vector2(50, 31), _show_inventory, 6)
 	bag_button.size = Vector2(50, 31)
@@ -802,8 +957,8 @@ func _label_world(text: String, pos: Vector2, font_size: int, color: Color) -> v
 	var label := Label.new()
 	label.text = text
 	label.position = pos
-	label.size = Vector2(72, 11)
-	label.add_theme_font_size_override("font_size", font_size)
+	label.size = Vector2(100, 14)
+	label.add_theme_font_size_override("font_size", maxi(font_size, 8))
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_shadow_color", Color("#17202b"))
 	label.add_theme_constant_override("shadow_offset_x", 1)
@@ -1011,7 +1166,7 @@ func _world_direction_button(text: String, pos: Vector2, direction: String) -> v
 	button.position = pos
 	button.size = Vector2(24, 21)
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 8)
+	button.add_theme_font_size_override("font_size", 9)
 	button.add_theme_color_override("font_color", Color("#fff4d3"))
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("#223948", 0.88)
@@ -1097,7 +1252,7 @@ func _interact_with_npc(id: String) -> void:
 	_update_world_hud()
 
 func _ask_professor_about_secret() -> void:
-	if legendary_secret_unlocked and not _secret_creatures_not_in_team().is_empty():
+	if not _secret_creatures_not_in_team().is_empty():
 		_show_legendary_swap_menu()
 		return
 	_show_professor_code_entry()
@@ -1110,7 +1265,7 @@ func _show_professor_code_entry() -> void:
 	bg.size = VIEW_SIZE
 	ui_parent.add_child(bg)
 	_label("PROFESOR DC", Vector2(0, 12), Vector2(320, 22), 14, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label("El Profesor te escucha en silencio.\nEscribe una respuesta o vuelve cuando quieras.", Vector2(20, 42), Vector2(280, 31), 8, Color("#d9e6e8"))
+	_label("El Profesor te escucha en silencio.\nPuedes escribir una clave o volver cuando quieras.", Vector2(20, 42), Vector2(280, 31), 8, Color("#d9e6e8"))
 	professor_code_input = LineEdit.new()
 	professor_code_input.position = Vector2(30, 80)
 	professor_code_input.size = Vector2(260, 23)
@@ -1134,6 +1289,10 @@ func _redeem_professor_code() -> void:
 	while submitted.contains("  "):
 		submitted = submitted.replace("  ", " ")
 	if submitted == PIKACHU_SECRET_CODE:
+		if wild_capture_count < PIKACHU_CAPTURE_REQUIREMENT:
+			professor_code_feedback.text = "Primero captura tres Pokémon salvajes con Pokébolas."
+			professor_code_input.grab_focus()
+			return
 		pikachu_unlocked = true
 		if not seen_creatures.has("Pikachu"):
 			seen_creatures.append("Pikachu")
@@ -1145,34 +1304,56 @@ func _redeem_professor_code() -> void:
 		else:
 			_show_pikachu_swap_menu()
 		return
-	if submitted == LEGENDARY_SECRET_CODE and battle_wins >= 20:
-		_unlock_secret_creatures()
+	if submitted == AILEN_MEW_SECRET_CODE and selected_character == "Ailen":
+		if battle_wins < SECRET_BATTLE_REQUIREMENT:
+			professor_code_feedback.text = "Aún necesitas ganar veinte batallas."
+			professor_code_input.grab_focus()
+			return
+		_unlock_secret_creature("Mew")
 		return
-	professor_code_feedback.text = "El Profesor no puede validar la respuesta. Puedes volver a intentarlo."
+	if submitted == ADRIAN_MEWTWO_SECRET_CODE and selected_character == "Adrián":
+		if battle_wins < SECRET_BATTLE_REQUIREMENT:
+			professor_code_feedback.text = "Aún necesitas ganar veinte batallas."
+			professor_code_input.grab_focus()
+			return
+		_unlock_secret_creature("Mewtwo")
+		return
+	professor_code_feedback.text = "El Profesor no puede validar la respuesta. Revisa tu progreso y vuelve a intentarlo."
 	professor_code_input.grab_focus()
 
-func _unlock_secret_creatures() -> void:
-	legendary_secret_unlocked = true
-	for creature_name in SECRET_CREATURE_NAMES:
-		if not seen_creatures.has(creature_name):
-			seen_creatures.append(creature_name)
-	var missing := _secret_creatures_not_in_team()
-	while team.size() < 6 and not missing.is_empty():
-		var creature_name: String = missing.pop_front()
-		var creature := _make_secret_creature(creature_name)
-		team.append(creature)
-		_mark_captured_seen(creature_name)
-	_save_game()
+func _unlock_secret_creature(creature_name: String) -> void:
+	if creature_name == "Mew" and selected_character == "Ailen":
+		mew_unlocked = true
+	elif creature_name == "Mewtwo" and selected_character == "Adrián":
+		mewtwo_unlocked = true
+	else:
+		return
+	var already_in_team := _team_contains(creature_name)
+	if not seen_creatures.has(creature_name):
+		seen_creatures.append(creature_name)
+		var missing := _secret_creatures_not_in_team()
+		while team.size() < 6 and not missing.is_empty():
+			var incoming_name: String = missing.pop_front()
+			var creature := _make_secret_creature(incoming_name)
+			team.append(creature)
+			_mark_captured_seen(incoming_name)
+		_save_game()
 	if not _secret_creatures_not_in_team().is_empty():
 		_show_legendary_swap_menu()
+	elif already_in_team:
+		_show_world("%s ya forma parte de tu equipo." % creature_name)
 	else:
-		_show_world("Mew, aliado de Ailen, y Mewtwo, aliado de Adrián, ya forman parte de tu equipo.")
+		_show_world("¡%s se unió a tu equipo!" % creature_name)
 
 func _secret_creatures_not_in_team() -> Array[String]:
 	var missing: Array[String] = []
-	for creature_name in SECRET_CREATURE_NAMES:
-		if not _team_contains(creature_name):
-			missing.append(creature_name)
+	var eligible_name := ""
+	if selected_character == "Ailen" and mew_unlocked:
+		eligible_name = "Mew"
+	elif selected_character == "Adrián" and mewtwo_unlocked:
+		eligible_name = "Mewtwo"
+	if not eligible_name.is_empty() and not _team_contains(eligible_name):
+		missing.append(eligible_name)
 	return missing
 
 func _make_secret_creature(creature_name: String) -> Dictionary:
@@ -1183,7 +1364,7 @@ func _make_secret_creature(creature_name: String) -> Dictionary:
 func _show_legendary_swap_menu() -> void:
 	var missing := _secret_creatures_not_in_team()
 	if missing.is_empty():
-		_show_world("Mew y Mewtwo ya forman parte de tu equipo.")
+		_show_world("No hay ningún compañero pendiente de intercambio.")
 		return
 	phase = "legendary_swap"
 	_clear_ui()
@@ -1197,11 +1378,12 @@ func _show_legendary_swap_menu() -> void:
 		var member: Dictionary = team[i]
 		var row := "%s · Nv.%d · %d/%d PS" % [member.get("name", "Criatura"), member.get("level", 1), member.get("hp", 0), member.get("max_hp", 1)]
 		_button(row, Vector2(17, 41 + i * 17), Vector2(286, 15), Callable(self, "_replace_with_secret_creature").bind(i), 6)
-	_button("Cancelar", Vector2(104, 151), Vector2(112, 19), _return_to_world, 7)
+	_button("Otra clave", Vector2(47, 151), Vector2(104, 19), _show_professor_code_entry, 7)
+	_button("Volver", Vector2(169, 151), Vector2(104, 19), _return_to_world, 7)
 
 func _replace_with_secret_creature(index: int) -> void:
 	var missing := _secret_creatures_not_in_team()
-	if not legendary_secret_unlocked or missing.is_empty() or index < 0 or index >= team.size():
+	if missing.is_empty() or index < 0 or index >= team.size():
 		return
 	var incoming_name: String = missing[0]
 	team[index] = _make_secret_creature(incoming_name)
@@ -1209,7 +1391,7 @@ func _replace_with_secret_creature(index: int) -> void:
 	_mark_captured_seen(incoming_name)
 	_save_game()
 	if _secret_creatures_not_in_team().is_empty():
-		_show_world("Mew y Mewtwo ya forman parte de tu equipo.")
+		_show_world("¡%s se unió a tu equipo!" % incoming_name)
 	else:
 		_show_legendary_swap_menu()
 
@@ -1391,6 +1573,8 @@ func _start_battle_state(level: int) -> void:
 	battle_instance.connect("battle_finished", _on_action_battle_finished)
 	var arena_path: String = "res://assets/graphics/arenas/" + str(ARENAS[zone_index % ARENAS.size()])
 	var can_capture: bool = encounter_kind == "wild" and int(inventory["Pokébolas"]) > 0 and team.size() < 6
+	if encounter_kind in ["rival", "trainer", "final"] and str(enemy_profile.get("trainer_name", "")).is_empty():
+		enemy_profile["trainer_name"] = current_rival
 	battle_instance.call("setup", team[active_index], enemy_profile, enemy_level, arena_path, encounter_kind == "wild", can_capture)
 
 func _first_healthy_creature() -> int:
@@ -1406,6 +1590,9 @@ func _on_action_battle_finished(result: Dictionary) -> void:
 	var action := str(result.get("action", "escape"))
 	match action:
 		"capture":
+			if encounter_kind != "wild":
+				_show_world("Solo puedes capturar Pokémon salvajes después de vencerlos.")
+				return
 			if int(inventory["Pokébolas"]) <= 0 or team.size() >= 6:
 				_show_world("No tienes una Pokébola o el equipo está completo.")
 				return
@@ -1419,6 +1606,8 @@ func _on_action_battle_finished(result: Dictionary) -> void:
 			var name := str(enemy_profile.get("name", "Criatura"))
 			team.append(_make_creature_with_sprite(name, str(enemy_profile.get("type", "Normal")), first_attack, second_attack, enemy_level, int(enemy_profile.get("sprite_index", -1))))
 			_mark_captured_seen(name)
+			wild_capture_count += 1
+			battle_wins += 1
 			inventory["Monedas"] += 10
 			_play_sfx(CAPTURE_SFX_PATH, -5.0)
 			_complete_zone_event("capture")

@@ -23,6 +23,7 @@ func _text(path: String) -> String:
 
 func _run() -> void:
 	var project_text := _text("res://project.godot")
+	var export_text := _text("res://export_presets.cfg")
 	var main_text := _text(MAIN_SCRIPT)
 	var arena_text := _text(ARENA_SCRIPT)
 	var catalog_text := _text(CATALOG_SCRIPT)
@@ -30,6 +31,10 @@ func _run() -> void:
 
 	_check(FileAccess.file_exists(MAIN_SCENE), "No existe la escena principal")
 	_check(project_text.contains("config/name=\"PoketGame\""), "El título del proyecto no es PoketGame")
+	_check(project_text.contains("config/icon=\"res://assets/graphics/branding/poketgame_app_icon_512.png\""), "El icono del proyecto no usa el emblema adjunto")
+	_check(export_text.contains("package/name=\"PoketGame\"") and export_text.contains("package/unique_name=\"com.dcg0.poketgame\""), "El paquete Android no conserva la identidad pedida")
+	_check(export_text.contains("poketgame_launcher_192.png") and export_text.contains("poketgame_adaptive_foreground_432.png") and export_text.contains("poketgame_adaptive_background_432.png"), "El preset Android no configura el emblema adaptativo")
+	_check(main_text.contains("res://assets/graphics/branding/portada_principal.png"), "La pantalla de inicio no usa la portada actual")
 	_check(project_text.contains("MusicPlayer") and project_text.contains("ScenesManager"), "Faltan autoloads requeridos")
 
 	for path in [
@@ -43,14 +48,24 @@ func _run() -> void:
 	_check(music_text.contains("func play_title_music") and music_text.contains("func play_world_music") and music_text.contains("func play_battle_music"), "Faltan wrappers de música")
 	_check(music_text.contains("sfx_player.bus = \"Sounds\""), "Los efectos no usan el bus Sounds")
 
-	var story_text := _text("res://story/ailen-angel.txt")
-	_check(main_text.contains("AILEN_ANGEL_STORY_IMAGES") and main_text.contains("AILEN_ANGEL_STORY_LINES"), "Falta el prólogo compartido de Ailen y Ángel")
-	_check(main_text.contains("active_story_id = \"ailen_angel\"") and main_text.contains("func _toggle_story_narration"), "Falta seleccionar o narrar el prólogo")
-	_check(story_text.contains("¡Yo seré el Maestro Pokémon!"), "Falta el guion narrativo de Ailen y Ángel")
+	var ailen_story := _text("res://story/historia-ailen.txt")
+	var angel_story := _text("res://story/historia-angel.txt")
+	var adrian_story := _text("res://story/prologo-adrian.txt")
+	_check(main_text.contains("active_story_id = \"ailen\"") and main_text.contains("active_story_id = \"angel\""), "No se seleccionan historias individuales para Ailen y Ángel")
+	_check(main_text.contains("const AILEN_STORY_LINES") and main_text.contains("const ANGEL_STORY_LINES") and main_text.contains("func _story_lines_for_active"), "Falta contenido narrativo por personaje")
+	_check(ailen_story.contains("AILEN: EL CAMINO HACIA MEW") and angel_story.contains("ÁNGEL: EL NUEVO MAESTRO POKÉMON"), "Falta el texto de las historias individuales")
+	_check(adrian_story.contains("Adrián") and main_text.contains("const ADRIAN_STORY_AUDIO"), "Falta la historia de Adrián")
+	_check(main_text.contains("func _toggle_story_narration") and main_text.contains("func _story_audio_paths"), "Falta el flujo de narración")
 	for filename in ["ailen_angel_1.png", "ailen_angel_2.png", "ailen_angel_3.png", "ailen_angel_4.jpg", "ailen_angel_5.png"]:
-		_check(FileAccess.file_exists("res://assets/graphics/story/" + filename), "Falta ilustración: %s" % filename)
-	for filename in ["ailen_angel_01.wav", "ailen_angel_02.wav", "ailen_angel_03.wav", "ailen_angel_04.wav", "ailen_angel_05.wav"]:
-		_check(FileAccess.file_exists("res://assets/audio/story/" + filename), "Falta narración: %s" % filename)
+		_check(FileAccess.file_exists("res://assets/graphics/story/" + filename), "Falta ilustración de Ailen: %s" % filename)
+	for filename in ["angel_cover.jpg", "angel_lab.jpg", "angel_advice.jpg", "angel_journey.jpg"]:
+		_check(FileAccess.file_exists("res://assets/graphics/story/angel/" + filename), "Falta ilustración de Ángel: %s" % filename)
+	for index in range(1, 6):
+		_check(FileAccess.file_exists("res://assets/audio/story/ailen_%02d.ogg" % index), "Falta el audio comprimido de Ailen, escena %d" % index)
+	for index in range(1, 14):
+		_check(FileAccess.file_exists("res://assets/audio/story/angel_%02d.ogg" % index), "Falta el audio comprimido de Ángel, escena %d" % index)
+	for index in range(1, 8):
+		_check(FileAccess.file_exists("res://assets/audio/story/adrian_%02d.ogg" % index), "Falta el audio comprimido de Adrián, escena %d" % index)
 
 	var records: Array[Dictionary] = CREATURE_DB.all()
 	_check(records.size() == 122, "El catálogo debe contener 122 registros; hay %d" % records.size())
@@ -59,7 +74,7 @@ func _run() -> void:
 	_check(catalog_text.contains("_record(\"Pikachu\""), "Falta Pikachu en el catálogo")
 
 	var rival_start := main_text.find("const WORLD_RIVALS := [")
-	var rival_end := main_text.find("const AILEN_ANGEL_STORY_IMAGES", rival_start)
+	var rival_end := main_text.find("const AILEN_STORY_IMAGES", rival_start)
 	var rival_block := main_text.substr(rival_start, rival_end - rival_start) if rival_start >= 0 and rival_end > rival_start else ""
 	var genders: Array[String] = []
 	for line in rival_block.split("\n"):
@@ -73,22 +88,78 @@ func _run() -> void:
 	_check(main_text.contains("_add_world_rival(WORLD_RIVALS[zone_index])"), "No se agrega el rival al paisaje de cada mundo")
 	_check(not main_text.contains("func _start_world_trainer"), "Quedó una ruta de entrenadores genéricos duplicados")
 
-	_check(main_text.contains("PIKACHU_SECRET_CODE := \"angelin cara de calcetin\""), "El código de Pikachu no coincide con el indicado por el usuario")
-	_check(main_text.contains("battle_wins >= 20"), "Mew y Mewtwo deben exigir 20 victorias")
-	_check(main_text.contains("Puedes volver a intentarlo"), "Un error no debe bloquear otro intento con el Profesor")
+	_check(main_text.contains("PIKACHU_SECRET_CODE := \"angelin cara de calcetin\""), "El código de Pikachu no coincide con el indicado")
+	_check(main_text.contains("AILEN_MEW_SECRET_CODE := \"000\"") and main_text.contains("ADRIAN_MEWTWO_SECRET_CODE := \"123\""), "Los códigos por protagonista no están separados")
+	_check(main_text.contains("battle_wins < SECRET_BATTLE_REQUIREMENT") and main_text.contains("wild_capture_count < PIKACHU_CAPTURE_REQUIREMENT"), "Faltan requisitos de veinte victorias y tres capturas")
+	_check(main_text.contains("selected_character == \"Ailen\" and mew_unlocked") and main_text.contains("selected_character == \"Adrián\" and mewtwo_unlocked"), "Mew y Mewtwo no son exclusivos de sus protagonistas")
+	_check(main_text.contains("encounter_kind != \"wild\"") and main_text.contains("wild_capture_count += 1") and main_text.contains("battle_wins += 1"), "La captura no valida el combate ni registra progreso")
+	_check(main_text.contains("active_index = clampi(active_index, 0, team.size() - 1)"), "El índice activo no se corrige tras migrar la partida")
+	_check(not main_text.contains("Mew y Mewtwo ya forman parte"), "El mensaje del Profesor revela una combinación imposible de exclusivos")
 	var sites_start := main_text.find("const HIDDEN_LEGENDARY_SITES := {")
 	var sites_end := main_text.find("const CHARACTER_DATA", sites_start)
 	var sites_block := main_text.substr(sites_start, sites_end - sites_start) if sites_start >= 0 and sites_end > sites_start else ""
-	_check(not sites_block.contains("\"Mew\"") and not sites_block.contains("\"Mewtwo\""), "Mew y Mewtwo no deben ser desbloqueables desde santuarios")
+	_check(not sites_block.contains("\"Mew\"") and not sites_block.contains("\"Mewtwo\""), "Mew y Mewtwo no deben desbloquearse desde santuarios")
 
 	_check(main_text.contains("button.size = Vector2(24, 31)"), "El D-pad del mapa no usa el tamaño táctil validado")
 	_check(arena_text.contains("Vector2(28, 31)"), "El D-pad de la arena no usa el tamaño táctil validado")
 	_check(arena_text.contains("Vector2(88, 144)") and arena_text.contains("Vector2(162, 144)") and arena_text.contains("Vector2(236, 144)"), "Los tres ataques no están en la franja inferior")
-	_check(arena_text.contains("field_size := Vector2(VIEW_SIZE.x, 140.0)"), "El campo de batalla no deja controles debajo")
+	_check(arena_text.contains("field_size := Vector2(VIEW_SIZE.x, 140.0)"), "El campo no deja controles debajo")
 	_check(arena_text.contains("draw_rect(Rect2(0, 140, VIEW_SIZE.x, 40)"), "La franja inferior de controles no está reservada")
+	_check(main_text.contains("maxi(font_size, 10)"), "El texto general del juego no tiene un tamaño mínimo legible")
+	_check(arena_text.contains("func _battle_intro_message()") and arena_text.contains("¡Apareció %s salvaje!"), "La batalla no presenta claramente al rival")
+	_check(main_text.contains("enemy_profile[\"trainer_name\"] = current_rival"), "El nombre del entrenador no se transmite a la batalla")
+	_check(arena_text.contains("func _update_opponent_movement(delta: float)") and arena_text.contains("move_toward(opponent_target_position"), "La IA no recorre la arena")
+	_check(arena_text.contains("sprite.flip_h = not opponent_side"), "La orientación inicial está invertida")
+	_check(arena_text.contains("func _update_fighter_orientations()") and arena_text.contains("player_sprite.flip_h = player_position.x < opponent_position.x") and arena_text.contains("opponent_sprite.flip_h = opponent_position.x < player_position.x"), "Los combatientes no miran al oponente")
+	for custom_name in ["Llampi", "Burbuja", "Florita"]:
+		var custom_path := CREATURE_DB.sprite_path_for_name(custom_name)
+		_check(not custom_path.is_empty() and FileAccess.file_exists(custom_path), "Falta el nuevo sprite de %s" % custom_name)
+	_check(arena_text.contains("\"speed\": 200.0") and arena_text.contains("\"speed\": 150.0") and arena_text.contains("\"speed\": 118.0") and arena_text.contains("\"speed\": 78.0"), "Las velocidades de proyectil no reflejan el ajuste más lento")
+
+	var runtime_scene := load(MAIN_SCENE) as PackedScene
+	_check(runtime_scene != null, "No se pudo cargar la escena principal")
+	if runtime_scene != null:
+		var game: Node = runtime_scene.instantiate()
+		root.add_child(game)
+		await process_frame
+		var ui := game.get_node("UiParent") as CanvasLayer
+		var cover := ui.get_child(1) as TextureRect if ui.get_child_count() > 1 else null
+		_check(cover != null, "No se creó la textura de portada")
+		if cover != null:
+			_check(cover.texture != null and cover.texture.resource_path.ends_with("portada_principal.png"), "La portada no carga el archivo adjunto")
+			_check(cover.size.is_equal_approx(Vector2(320, 180)), "La portada no respeta 320×180")
+			_check(cover.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "La portada no conserva la proporción")
+		game.call("_show_selection")
+		await process_frame
+		var portrait_count := 0
+		for child in ui.get_children():
+			if child is TextureRect:
+				portrait_count += 1
+				_check((child as TextureRect).size.is_equal_approx(Vector2(88, 63)), "Un retrato no respeta su marco")
+		_check(portrait_count == 3, "La selección debe mostrar exactamente tres retratos")
+		for character in ["Adrián", "Ailen", "Ángel"]:
+			game.call("_choose_character", character)
+			var expected_id := "adrian" if character == "Adrián" else ("ailen" if character == "Ailen" else "angel")
+			_check(str(game.get("active_story_id")) == expected_id, "%s no abre su historia individual" % character)
+			var lines: Array = game.call("_story_lines_for_active")
+			var images: Array = game.call("_story_image_paths")
+			_check(not lines.is_empty(), "La historia de %s no tiene escenas" % character)
+			if character != "Adrián":
+				_check(images.size() == lines.size(), "El arte de %s no cubre todas las escenas" % character)
+				for image_path in images:
+					_check(ResourceLoader.exists(str(image_path)), "No se importa una ilustración de %s: %s" % [character, image_path])
+			for line in lines:
+				var story_line := str(line).to_lower()
+				_check(not story_line.contains("000") and not story_line.contains("123") and not story_line.contains("angelin cara de calcetin"), "Una historia muestra un código secreto")
+		game.queue_free()
+		await process_frame
+		var music_player := root.get_node_or_null("MusicPlayer") as AudioStreamPlayer
+		if is_instance_valid(music_player):
+			music_player.stop()
+			music_player.stream = null
 
 	if failures.is_empty():
-		print("SMOKE PASS: %d registros, diez rivales, audio, voz, desbloqueos y controles validados." % records.size())
+		print("SMOKE PASS: identidad, catálogo, tres historias, recursos, progresión y controles validados.")
 		quit(0)
 	else:
 		for failure in failures:
