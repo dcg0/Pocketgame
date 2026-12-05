@@ -33,7 +33,7 @@ func _run() -> void:
 	_check(project_text.contains("config/name=\"PoketGame\""), "El título del proyecto no es PoketGame")
 	_check(project_text.contains("config/icon=\"res://assets/graphics/branding/poketgame_app_icon_512.png\""), "El icono del proyecto no usa el emblema adjunto")
 	_check(export_text.contains("package/name=\"PoketGame\"") and export_text.contains("package/unique_name=\"com.dcg0.poketgame\""), "El paquete Android no conserva la identidad pedida")
-	_check(export_text.contains("version/code=2") and export_text.contains("version/name=\"1.1.0\""), "La versión Android no se incrementó para esta actualización")
+	_check(export_text.contains("version/code=3") and export_text.contains("version/name=\"1.2.0\""), "La versión Android no se incrementó para esta actualización")
 	_check(export_text.contains("poketgame_launcher_192.png") and export_text.contains("poketgame_adaptive_foreground_432.png") and export_text.contains("poketgame_adaptive_background_432.png"), "El preset Android no configura el emblema adaptativo")
 	_check(main_text.contains("res://assets/graphics/branding/portada_principal.png"), "La pantalla de inicio no usa la portada actual")
 	_check(project_text.contains("MusicPlayer") and project_text.contains("ScenesManager"), "Faltan autoloads requeridos")
@@ -69,10 +69,16 @@ func _run() -> void:
 		_check(FileAccess.file_exists("res://assets/audio/story/adrian_%02d.ogg" % index), "Falta el audio comprimido de Adrián, escena %d" % index)
 
 	var records: Array[Dictionary] = CREATURE_DB.all()
-	_check(records.size() == 124, "El catálogo debe contener 124 registros; hay %d" % records.size())
+	_check(records.size() == 128, "El catálogo debe contener 128 registros; hay %d" % records.size())
 	_check(catalog_text.contains("for sprite_index in range(94)"), "Falta el grupo de 94 entradas numeradas")
 	_check(catalog_text.contains("_record(\"Llampi\"") and catalog_text.contains("_record(\"Florita\"") and catalog_text.contains("_record(\"Burbuja\"") and catalog_text.contains("_record(\"DC\"") and catalog_text.contains("_record(\"CD\""), "Faltan las criaturas personalizadas de inicio o DC/CD")
 	_check(catalog_text.contains("_record(\"Pikachu\""), "Falta Pikachu en el catálogo")
+	for legendary_name in ["Zeraora", "Charizard", "Ho-Oh", "Mewtwo (variante)"]:
+		var found := false
+		for record in records:
+			if str(record.get("name", "")) == legendary_name:
+				found = true
+		_check(found, "Falta la entrada legendaria %s" % legendary_name)
 
 	var rival_start := main_text.find("const WORLD_RIVALS := [")
 	var rival_end := main_text.find("const AILEN_STORY_IMAGES", rival_start)
@@ -114,7 +120,7 @@ func _run() -> void:
 	_check(arena_text.contains("func _update_opponent_movement(delta: float)") and arena_text.contains("move_toward(opponent_target_position"), "La IA no recorre la arena")
 	_check(arena_text.contains("sprite.flip_h = not opponent_side"), "La orientación inicial está invertida")
 	_check(arena_text.contains("func _update_fighter_orientations()") and arena_text.contains("player_sprite.flip_h = player_position.x < opponent_position.x") and arena_text.contains("opponent_sprite.flip_h = opponent_position.x < player_position.x"), "Los combatientes no miran al oponente")
-	for custom_name in ["Llampi", "Burbuja", "Florita", "DC", "CD"]:
+	for custom_name in ["Llampi", "Burbuja", "Florita", "DC", "CD", "Zeraora", "Charizard", "Ho-Oh", "Mewtwo (variante)"]:
 		var custom_path := CREATURE_DB.sprite_path_for_name(custom_name)
 		_check(not custom_path.is_empty() and FileAccess.file_exists(custom_path), "Falta el nuevo sprite de %s" % custom_name)
 	_check(arena_text.contains("\"speed\": 200.0") and arena_text.contains("\"speed\": 150.0") and arena_text.contains("\"speed\": 118.0") and arena_text.contains("\"speed\": 78.0"), "Las velocidades de proyectil no reflejan el ajuste más lento")
@@ -132,6 +138,15 @@ func _run() -> void:
 			_check(cover.texture != null and cover.texture.resource_path.ends_with("portada_principal.png"), "La portada no carga el archivo adjunto")
 			_check(cover.size.is_equal_approx(Vector2(320, 180)), "La portada no respeta 320×180")
 			_check(cover.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "La portada no conserva la proporción")
+		game.call("_show_professor_code_entry")
+		await process_frame
+		var code_input := game.get("professor_code_input") as LineEdit
+		var key_hint_found := false
+		for child in ui.get_children():
+			if child is Label and (child as Label).text == "Pregúntale a tu tío por las claves.":
+				key_hint_found = true
+				_check(code_input != null and (child as Label).position.y < code_input.position.y, "El aviso no está encima del campo")
+		_check(key_hint_found, "Falta el aviso exacto encima del campo de claves")
 		game.call("_show_selection")
 		await process_frame
 		var portrait_count := 0
@@ -154,6 +169,10 @@ func _run() -> void:
 			for line in lines:
 				var story_line := str(line).to_lower()
 				_check(not story_line.contains("000") and not story_line.contains("123") and not story_line.contains("111") and not story_line.contains("321") and not story_line.contains("789") and not story_line.contains("angelin cara de calcetin"), "Una historia muestra un código secreto")
+				for secret_digit in ["1", "2", "3", "4"]:
+					var isolated_digit_pattern := RegEx.new()
+					isolated_digit_pattern.compile("(^|[^0-9])%s([^0-9]|$)" % secret_digit)
+					_check(isolated_digit_pattern.search(story_line) == null, "Una historia muestra una clave legendaria")
 		game.queue_free()
 		await process_frame
 		var music_player := root.get_node_or_null("MusicPlayer") as AudioStreamPlayer

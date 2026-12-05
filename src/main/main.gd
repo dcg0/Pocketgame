@@ -15,13 +15,15 @@ const BATTLE_MUSIC_PATH := "res://assets/audio/music/arena_combate.mp3"
 const UI_SFX_PATH := "res://assets/audio/sfx/ui_confirmacion.mp3"
 const IMPACT_SFX_PATH := "res://assets/audio/sfx/impacto_elemental.mp3"
 const CAPTURE_SFX_PATH := "res://assets/audio/sfx/captura_exitosa.mp3"
-const SAVE_VERSION := 5
+const SAVE_VERSION := 6
 const TOTAL_MAIN_MISSIONS := 42
 const PIKACHU_SECRET_CODE := "111"
 const DC_SECRET_CODE := "321"
 const CD_SECRET_CODE := "789"
 const AILEN_MEW_SECRET_CODE := "000"
 const ADRIAN_MEWTWO_SECRET_CODE := "123"
+const DRIVE_LEGENDARY_NAMES := ["Zeraora", "Charizard", "Ho-Oh", "Mewtwo (variante)"]
+const DRIVE_LEGENDARY_CODES := {"1": "Zeraora", "2": "Charizard", "3": "Ho-Oh", "4": "Mewtwo (variante)"}
 const SECRET_BATTLE_REQUIREMENT := 20
 const PIKACHU_CAPTURE_REQUIREMENT := 3
 const CREATURE_DB = preload("res://src/combat/creature_catalog.gd")
@@ -203,6 +205,8 @@ var dc_unlocked := false
 var cd_unlocked := false
 var mew_unlocked := false
 var mewtwo_unlocked := false
+var drive_legendaries_unlocked: Array[String] = []
+var secret_swap_target := ""
 var battle_wins := 0
 var wild_capture_count := 0
 var professor_code_input: LineEdit
@@ -632,6 +636,8 @@ func _begin_adventure() -> void:
 	cd_unlocked = false
 	mew_unlocked = false
 	mewtwo_unlocked = false
+	drive_legendaries_unlocked.clear()
+	secret_swap_target = ""
 	battle_wins = 0
 	wild_capture_count = 0
 	seen_creatures.clear()
@@ -708,6 +714,7 @@ func _save_game() -> void:
 	cfg.set_value("game", "cd_unlocked", cd_unlocked)
 	cfg.set_value("game", "mew_unlocked", mew_unlocked)
 	cfg.set_value("game", "mewtwo_unlocked", mewtwo_unlocked)
+	cfg.set_value("game", "drive_legendaries_unlocked", drive_legendaries_unlocked)
 	cfg.set_value("game", "battle_wins", battle_wins)
 	cfg.set_value("game", "wild_capture_count", wild_capture_count)
 	cfg.set_value("game", "inventory", inventory)
@@ -754,6 +761,10 @@ func _load_game() -> bool:
 	cd_unlocked = bool(cfg.get_value("game", "cd_unlocked", false))
 	mew_unlocked = bool(cfg.get_value("game", "mew_unlocked", false))
 	mewtwo_unlocked = bool(cfg.get_value("game", "mewtwo_unlocked", false))
+	drive_legendaries_unlocked = _to_string_array(cfg.get_value("game", "drive_legendaries_unlocked", []))
+	for unlocked_name in drive_legendaries_unlocked.duplicate():
+		if not DRIVE_LEGENDARY_NAMES.has(unlocked_name):
+			drive_legendaries_unlocked.erase(unlocked_name)
 	var legacy_secret_unlocked := bool(cfg.get_value("game", "legendary_secret_unlocked", false))
 	battle_wins = maxi(0, int(cfg.get_value("game", "battle_wins", 0)))
 	active_index = clampi(active_index, 0, team.size() - 1)
@@ -764,6 +775,11 @@ func _load_game() -> bool:
 			inventory[item_name] = maxi(0, int(saved_inventory.get(item_name, inventory[item_name])))
 	seen_creatures = _to_string_array(cfg.get_value("game", "seen_creatures", [starter]))
 	caught_creatures = _to_string_array(cfg.get_value("game", "caught_creatures", [starter]))
+	for legendary_name in DRIVE_LEGENDARY_NAMES:
+		if not drive_legendaries_unlocked.has(legendary_name):
+			team = _remove_creature_from_team(team, legendary_name)
+			seen_creatures.erase(legendary_name)
+			caught_creatures.erase(legendary_name)
 	if legacy_secret_unlocked and battle_wins >= SECRET_BATTLE_REQUIREMENT:
 		if selected_character == "Ailen":
 			mew_unlocked = true
@@ -1281,7 +1297,8 @@ func _show_professor_code_entry() -> void:
 	bg.size = VIEW_SIZE
 	ui_parent.add_child(bg)
 	_label("PROFESOR DC", Vector2(0, 12), Vector2(320, 22), 14, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label("El Profesor te escucha en silencio.\nPuedes escribir una clave o volver cuando quieras.", Vector2(20, 42), Vector2(280, 31), 8, Color("#d9e6e8"))
+	_label("El Profesor te escucha en silencio.\nPuedes escribir una clave o volver cuando quieras.", Vector2(20, 40), Vector2(280, 28), 8, Color("#d9e6e8"))
+	_label("Pregúntale a tu tío por las claves.", Vector2(20, 64), Vector2(280, 13), 7, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	professor_code_input = LineEdit.new()
 	professor_code_input.position = Vector2(30, 80)
 	professor_code_input.size = Vector2(260, 23)
@@ -1304,6 +1321,9 @@ func _redeem_professor_code() -> void:
 	var submitted := professor_code_input.text.strip_edges().to_lower()
 	while submitted.contains("  "):
 		submitted = submitted.replace("  ", " ")
+	if DRIVE_LEGENDARY_CODES.has(submitted):
+		_unlock_drive_legendary(str(DRIVE_LEGENDARY_CODES[submitted]))
+		return
 	if submitted == PIKACHU_SECRET_CODE:
 		if wild_capture_count < PIKACHU_CAPTURE_REQUIREMENT:
 			professor_code_feedback.text = "Primero captura tres Pokémon salvajes con Pokébolas."
@@ -1385,6 +1405,26 @@ func _unlock_secret_creature(creature_name: String) -> void:
 	else:
 		_show_world("¡%s se unió a tu equipo!" % creature_name)
 
+func _unlock_drive_legendary(creature_name: String) -> void:
+	if not DRIVE_LEGENDARY_NAMES.has(creature_name):
+		return
+	if not drive_legendaries_unlocked.has(creature_name):
+		drive_legendaries_unlocked.append(creature_name)
+	if not seen_creatures.has(creature_name):
+		seen_creatures.append(creature_name)
+	if _team_contains(creature_name):
+		_save_game()
+		_show_world("%s ya forma parte de tu equipo." % creature_name)
+		return
+	if team.size() < 6:
+		team.append(_make_secret_creature(creature_name))
+		_mark_captured_seen(creature_name)
+		_save_game()
+		_show_world("¡%s se unió a tu equipo!" % creature_name)
+	else:
+		_save_game()
+		_show_legendary_swap_menu(creature_name)
+
 func _secret_creatures_not_in_team() -> Array[String]:
 	var missing: Array[String] = []
 	var eligible_name := ""
@@ -1394,18 +1434,36 @@ func _secret_creatures_not_in_team() -> Array[String]:
 		eligible_name = "Mewtwo"
 	if not eligible_name.is_empty() and not _team_contains(eligible_name):
 		missing.append(eligible_name)
+	for legendary_name in drive_legendaries_unlocked:
+		if not _team_contains(legendary_name) and not missing.has(legendary_name):
+			missing.append(legendary_name)
 	return missing
 
 func _make_secret_creature(creature_name: String) -> Dictionary:
-	if creature_name == "Mew":
-		return _make_creature_with_sprite("Mew", "Psíquico", "Eco mental", "Esfera psíquica", 14, -1)
-	return _make_creature_with_sprite("Mewtwo", "Psíquico", "Pulso psíquico", "Onda mental", 15, -1)
+	match creature_name:
+		"Mew":
+			return _make_creature_with_sprite("Mew", "Psíquico", "Eco mental", "Esfera psíquica", 14, -1)
+		"Mewtwo":
+			return _make_creature_with_sprite("Mewtwo", "Psíquico", "Pulso psíquico", "Onda mental", 15, -1)
+		"Zeraora":
+			return _make_creature_with_sprite("Zeraora", "Eléctrico", "Puño plasma", "Rayo cruzado", 16, -1)
+		"Charizard":
+			return _make_creature_with_sprite("Charizard", "Fuego", "Lanzallamas", "Garra dragón", 15, -1)
+		"Ho-Oh":
+			return _make_creature_with_sprite("Ho-Oh", "Fuego", "Llama sagrada", "Viento sagrado", 17, -1)
+		"Mewtwo (variante)":
+			return _make_creature_with_sprite("Mewtwo (variante)", "Psíquico", "Pulso psíquico", "Esfera mental", 15, -1)
+	return {}
 
-func _show_legendary_swap_menu() -> void:
+func _show_legendary_swap_menu(target_name: String = "") -> void:
 	var missing := _secret_creatures_not_in_team()
+	secret_swap_target = target_name
+	if not target_name.is_empty() and not missing.has(target_name):
+		missing.append(target_name)
 	if missing.is_empty():
 		_show_world("No hay ningún compañero pendiente de intercambio.")
 		return
+	var displayed_name := target_name if not target_name.is_empty() else missing[0]
 	phase = "legendary_swap"
 	_clear_ui()
 	var bg := ColorRect.new()
@@ -1413,7 +1471,7 @@ func _show_legendary_swap_menu() -> void:
 	bg.size = VIEW_SIZE
 	ui_parent.add_child(bg)
 	_label("EQUIPO COMPLETO", Vector2(0, 7), Vector2(320, 18), 13, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label("Elige a quién cambiar por %s:" % missing[0], Vector2(15, 25), Vector2(290, 14), 7, Color("#d9e6e8"))
+	_label("Elige a quién cambiar por %s:" % displayed_name, Vector2(15, 25), Vector2(290, 14), 7, Color("#d9e6e8"))
 	for i in range(team.size()):
 		var member: Dictionary = team[i]
 		var row := "%s · Nv.%d · %d/%d PS" % [member.get("name", "Criatura"), member.get("level", 1), member.get("hp", 0), member.get("max_hp", 1)]
@@ -1423,17 +1481,21 @@ func _show_legendary_swap_menu() -> void:
 
 func _replace_with_secret_creature(index: int) -> void:
 	var missing := _secret_creatures_not_in_team()
-	if missing.is_empty() or index < 0 or index >= team.size():
+	var incoming_name := secret_swap_target
+	if incoming_name.is_empty() and not missing.is_empty():
+		incoming_name = missing[0]
+	if index < 0 or index >= team.size() or not missing.has(incoming_name):
 		return
-	var incoming_name: String = missing[0]
 	team[index] = _make_secret_creature(incoming_name)
 	active_index = index
+	secret_swap_target = ""
 	_mark_captured_seen(incoming_name)
 	_save_game()
-	if _secret_creatures_not_in_team().is_empty():
-		_show_world("¡%s se unió a tu equipo!" % incoming_name)
+	var remaining := _secret_creatures_not_in_team()
+	if not remaining.is_empty():
+		_show_legendary_swap_menu(remaining[0])
 	else:
-		_show_legendary_swap_menu()
+		_show_world("¡%s se unió a tu equipo!" % incoming_name)
 
 func _team_contains(creature_name: String) -> bool:
 	for member in team:

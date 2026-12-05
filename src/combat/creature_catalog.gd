@@ -52,6 +52,15 @@ static func all() -> Array[Dictionary]:
 	var mewtwo_record := _record("Mewtwo", "Psíquico", "Especial", "legendaria", ["Pulso psíquico", "Onda mental"])
 	mewtwo_record["sprite_path"] = sprite_path_for_name("Mewtwo")
 	records.append(mewtwo_record)
+	var drive_legendary_records: Array[Dictionary] = [
+		_record("Zeraora", "Eléctrico", "Especial", "legendaria", ["Puño plasma", "Rayo cruzado"]),
+		_record("Charizard", "Fuego", "Especial", "legendaria", ["Lanzallamas", "Garra dragón"]),
+		_record("Ho-Oh", "Fuego", "Especial", "legendaria", ["Llama sagrada", "Viento sagrado"]),
+		_record("Mewtwo (variante)", "Psíquico", "Especial", "legendaria", ["Pulso psíquico", "Esfera mental"])
+	]
+	for record in drive_legendary_records:
+		record["sprite_path"] = sprite_path_for_name(str(record["name"]))
+		records.append(record)
 	var dc_record := _record("DC", "Dragón", "Especial", "legendaria", ["Llama azul", "Garra oscura"])
 	dc_record["sprite_path"] = sprite_path_for_name("DC")
 	records.append(dc_record)
@@ -90,6 +99,14 @@ static func sprite_path_for_name(creature_name: String) -> String:
 			return CUSTOM_SPRITE_DIRECTORY + "mew.png"
 		"Mewtwo":
 			return CUSTOM_SPRITE_DIRECTORY + "mewtwo.png"
+		"Zeraora":
+			return CUSTOM_SPRITE_DIRECTORY + "legendary_zeraora.png"
+		"Charizard":
+			return CUSTOM_SPRITE_DIRECTORY + "legendary_charizard.png"
+		"Ho-Oh":
+			return CUSTOM_SPRITE_DIRECTORY + "legendary_ho_oh.png"
+		"Mewtwo (variante)":
+			return CUSTOM_SPRITE_DIRECTORY + "legendary_mewtwo_drive.png"
 		"DC":
 			return CUSTOM_SPRITE_DIRECTORY + "dc.png"
 		"CD":

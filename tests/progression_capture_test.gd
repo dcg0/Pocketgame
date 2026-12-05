@@ -49,6 +49,9 @@ func _check_dialog_hides_codes(feedback: Label) -> void:
 	var message := feedback.text.to_lower()
 	for secret in ["000", "123", "111", "321", "789", "angelin cara de calcetin"]:
 		_check(not message.contains(secret), "Un diálogo reveló un código secreto")
+	var isolated_digit_pattern := RegEx.new()
+	isolated_digit_pattern.compile("(^|[^0-9])[1-4]([^0-9]|$)")
+	_check(isolated_digit_pattern.search(message) == null, "Un diálogo reveló una clave legendaria")
 
 func _run() -> void:
 	var packed := load("res://src/main/main.tscn") as PackedScene
@@ -134,6 +137,50 @@ func _run() -> void:
 	_check_dialog_hides_codes(feedback)
 	_check(not bool(game.get("mew_unlocked")) and not bool(game.get("mewtwo_unlocked")), "Ángel obtuvo un legendario reservado a otro protagonista")
 
+	for protagonist in ["Adrián", "Ailen", "Ángel"]:
+		_reset_team(game)
+		game.set("selected_character", protagonist)
+		game.set("drive_legendaries_unlocked", [])
+		game.set("seen_creatures", [])
+		game.set("caught_creatures", [])
+		var legendary_pairs := [["1", "Zeraora"], ["2", "Charizard"], ["3", "Ho-Oh"], ["4", "Mewtwo (variante)"]]
+		for pair in legendary_pairs:
+			var key_code := str(pair[0])
+			var creature_name := str(pair[1])
+			_submit(game, field, key_code)
+			_check_dialog_hides_codes(feedback)
+			_check((game.get("drive_legendaries_unlocked") as Array).has(creature_name), "%s no registró la clave %s para %s" % [protagonist, key_code, creature_name])
+			_check(_has_member(game, creature_name), "%s no recibió %s con la clave %s" % [protagonist, creature_name, key_code])
+			_check((game.get("seen_creatures") as Array).has(creature_name), "%s no registró %s como visto en el Pokédex" % [protagonist, creature_name])
+			_check((game.get("caught_creatures") as Array).has(creature_name), "%s no registró %s como obtenido en el Pokédex" % [protagonist, creature_name])
+			_check_team_member_sprite(game, arena, creature_name)
+		_check(not _has_member(game, "Mewtwo"), "Mewtwo de Drive se confundió con el exclusivo de Adrián")
+		if protagonist == "Ángel":
+			game.call("_save_game")
+			var current_team: Array = game.get("team")
+			current_team.clear()
+			game.set("drive_legendaries_unlocked", [])
+			_check(bool(game.call("_load_game")), "No se pudo cargar la partida con los cuatro desbloqueos")
+			for expected_name in ["Zeraora", "Charizard", "Ho-Oh", "Mewtwo (variante)"]:
+				_check(_has_member(game, expected_name), "La partida no persistió %s" % expected_name)
+				_check((game.get("drive_legendaries_unlocked") as Array).has(expected_name), "No persistió el estado desbloqueado de %s" % expected_name)
+				_check((game.get("caught_creatures") as Array).has(expected_name), "No persistió %s en el Pokédex" % expected_name)
+
+	_reset_team(game)
+	game.set("selected_character", "Ángel")
+	game.set("drive_legendaries_unlocked", [])
+	game.set("seen_creatures", [])
+	game.set("caught_creatures", [])
+	var full_legendary_team: Array = game.get("team")
+	for full_index in range(5):
+		full_legendary_team.append(game.call("_make_creature", "Espacio %d" % full_index, "Normal", "Placaje", "Eco", 4))
+	_submit(game, field, "1")
+	_check_dialog_hides_codes(feedback)
+	_check((game.get("drive_legendaries_unlocked") as Array).has("Zeraora") and not _has_member(game, "Zeraora") and str(game.get("phase")) == "legendary_swap" and str(game.get("secret_swap_target")) == "Zeraora", "Zeraora no quedó pendiente de intercambio con el equipo lleno")
+	game.call("_replace_with_secret_creature", 2)
+	_check(_has_member(game, "Zeraora") and int(game.get("active_index")) == 2, "No se pudo incorporar a Zeraora al sustituir un compañero")
+	_check((game.get("caught_creatures") as Array).has("Zeraora"), "Zeraora no quedó registrado en el Pokédex tras el intercambio")
+	_check_team_member_sprite(game, arena, "Zeraora")
 	for protagonist in ["Adrián", "Ailen", "Ángel"]:
 		_reset_team(game)
 		game.set("selected_character", protagonist)
