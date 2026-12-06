@@ -1,9 +1,4 @@
-
-![Mapa del pueblo inicial](docs/img/mapa-pueblo.jpg)
-
-## Sitio web
-
-![Sitio web de PoketGame](docs/img/sitio-web.jpg)
+##Pocketgame🔴🟢
 ## Vistas previas
 
 **Exploración del mapa**
