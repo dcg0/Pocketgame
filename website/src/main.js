@@ -47,6 +47,16 @@ document.querySelector('#root').innerHTML = `
         </div>
       </section>
 
+      <section class="archive-story section-frame" id="historia-profesor">
+        <div class="section-kicker">02 / ARCHIVO PERDIDO DEL LABORATORIO</div>
+        <div class="archive-story-heading"><div><h2>La fuga de<br /><span>Mew y Mewtwo.</span></h2></div><p>El profesor DC abrió el archivo sellado: una secuencia de imágenes, señales y recuerdos sobre la noche en que todo cambió.</p></div>
+        <div class="archive-story-panel">
+          <div class="archive-story-copy"><p>El profesor observa a Mew y Mewtwo dentro de la cámara de contención. Una señal desconocida activa el experimento y la energía comienza a desbordarse.</p><p>Reproduce el archivo completo para conocer el origen de la fuga y seguir las imágenes de Drive en el orden original.</p><button class="archive-play-button" id="archive-play-button" type="button"><span>▶</span> REPRODUCIR HISTORIA COMPLETA</button><p class="archive-status" id="archive-status" aria-live="polite">Archivo eneseorden.zip · 01 → 11</p></div>
+          <div class="archive-viewer" id="archive-viewer" aria-live="polite"><img src="${base}story-sequence/1.png" alt="Profesor frente a la cámara del laboratorio DC" /><span>ARCHIVO 01 / EL PROFESOR</span></div>
+        </div>
+        <audio id="archive-audio" preload="metadata" src="${base}audio/historia-profesor-mew-mewtwo.wav"></audio>
+      </section>
+
       <section class="cast section-frame" id="equipo">
         <div class="section-kicker">02 / UN EQUIPO, TRES RUTAS</div>
         <div class="cast-heading"><h2>Elige tu<br /><span>frecuencia.</span></h2><p>Cada personaje aporta una forma distinta de leer el mundo. Juntos, son la señal completa.</p></div>
@@ -153,4 +163,74 @@ sequenceButton?.addEventListener('click', () => {
       sequenceStatus.textContent = 'La secuencia visual continúa; el navegador no tiene voz disponible.';
     });
   }
+});
+
+
+const archiveButton = document.querySelector('#archive-play-button');
+const archiveAudio = document.querySelector('#archive-audio');
+const archiveStatus = document.querySelector('#archive-status');
+const archiveViewer = document.querySelector('#archive-viewer');
+const archiveMedia = [
+  { type: 'image', src: `${base}story-sequence/1.png`, alt: 'El profesor frente a la cámara del laboratorio DC', label: 'ARCHIVO 01 / EL PROFESOR' },
+  { type: 'video', src: `${base}story-sequence/2.mp4`, alt: 'Video del experimento del laboratorio DC', label: 'ARCHIVO 02 / SEÑAL ENTRANTE' },
+  ...Array.from({ length: 9 }, (_, index) => ({ type: 'image', src: `${base}story-sequence/${index + 3}.jpg`, alt: `Imagen ${index + 3} del archivo de Mew y Mewtwo`, label: `ARCHIVO ${String(index + 3).padStart(2, '0')} / FUGA` })),
+];
+let archiveTimer;
+let archiveIndex = 0;
+
+function renderArchiveMedia(index) {
+  const item = archiveMedia[index];
+  if (item.type === 'video') {
+    archiveViewer.innerHTML = `<video autoplay muted playsinline aria-label="${item.alt}"><source src="${item.src}" type="video/mp4" /></video><span>${item.label}</span>`;
+    archiveViewer.querySelector('video')?.play().catch(() => {});
+  } else {
+    archiveViewer.innerHTML = `<img src="${item.src}" alt="${item.alt}" /><span>${item.label}</span>`;
+  }
+}
+
+function startArchiveNarration() {
+  archiveIndex = 2;
+  renderArchiveMedia(archiveIndex);
+  archiveStatus.textContent = 'Imagen 03 · narración femenina iniciada';
+  const imageCount = archiveMedia.length - 2;
+  const imageInterval = archiveAudio?.duration > 0 ? (archiveAudio.duration * 1000) / imageCount : 5600;
+  archiveTimer = window.setInterval(() => {
+    archiveIndex += 1;
+    if (archiveIndex >= archiveMedia.length) {
+      clearInterval(archiveTimer);
+      return;
+    }
+    renderArchiveMedia(archiveIndex);
+  }, imageInterval);
+  archiveAudio?.play().catch(() => {
+    archiveStatus.textContent = 'Imagen 03 · pulsa otra vez para permitir el audio';
+  });
+}
+
+function playArchiveVideoThenNarration() {
+  archiveIndex = 1;
+  renderArchiveMedia(archiveIndex);
+  archiveStatus.textContent = 'Video 02 · la narración comenzará al terminar';
+  const video = archiveViewer.querySelector('video');
+  if (!video) {
+    window.setTimeout(startArchiveNarration, 3600);
+    return;
+  }
+  video.addEventListener('ended', startArchiveNarration, { once: true });
+  video.addEventListener('error', () => window.setTimeout(startArchiveNarration, 1000), { once: true });
+}
+
+archiveButton?.addEventListener('click', () => {
+  clearInterval(archiveTimer);
+  archiveAudio?.pause();
+  if (archiveAudio) archiveAudio.currentTime = 0;
+  archiveIndex = 0;
+  renderArchiveMedia(archiveIndex);
+  archiveStatus.textContent = 'Imagen 01 · preparando video 02';
+  window.setTimeout(playArchiveVideoThenNarration, 3600);
+});
+
+archiveAudio?.addEventListener('ended', () => {
+  clearInterval(archiveTimer);
+  archiveStatus.textContent = 'Historia completa terminada · archivo 01 → 11';
 });
