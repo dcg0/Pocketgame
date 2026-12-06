@@ -37,6 +37,12 @@ El laboratorio es el punto de partida de la historia. También puedes consultar 
 
 [Ver o descargar `laboratorio.mp4`](./website/public/game-assets/laboratorio.mp4)
 
+### Archivo narrativo en orden
+
+La sección intermedia de la página reproduce la historia del profesor DC, Mew y Mewtwo usando el archivo [`eneseorden.zip`](https://drive.google.com/file/d/1Dv-7uBBtFmyhB9stFMB3M1sPoqS0us5b/view?usp=drivesdk) de Drive. El orden respetado es: `1.png`, `2.mp4`, `3.jpg`, `4.jpg`, `5.jpg`, `6.jpg`, `7.jpg`, `8.jpg`, `9.jpg`, `10.jpg`, `11.jpg`. La narración comienza exactamente cuando termina `2.mp4`, al mostrar `3.jpg`.
+
+Los recursos publicados están en [`website/public/story-sequence/`](./website/public/story-sequence/) y la voz femenina en [`historia-profesor-mew-mewtwo.wav`](./website/public/audio/historia-profesor-mew-mewtwo.wav).
+
 ## Exploración y arenas
 
 PocketGame combina exploración, captura, equipo de criaturas y combates en arenas. Cada zona tiene su propio ambiente, enemigos y secretos.
