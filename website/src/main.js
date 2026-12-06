@@ -59,11 +59,11 @@ document.querySelector('#root').innerHTML = `
 
       <section class="cast section-frame" id="equipo">
         <div class="section-kicker">02 / UN EQUIPO, TRES RUTAS</div>
-        <div class="cast-heading"><h2>Elige tu<br /><span>frecuencia.</span></h2><p>Cada personaje aporta una forma distinta de leer el mundo. Juntos, son la señal completa.</p></div>
+        <div class="cast-heading"><h2>Elige tu<br /><span>frecuencia.</span></h2><p>Cada personaje aporta una forma distinta de leer el mundo. Juntos, son la señal completa: tres miradas, tres ritmos y una misma promesa de aventura.</p></div>
         <div class="character-list">
-          <article class="character"><span class="char-number">01</span><div><h3>Adrián / Orbital</h3><p>Lee el terreno, encuentra atajos y convierte cada movimiento en una ventaja.</p></div><span class="char-code">VCTR</span></article>
-          <article class="character active"><span class="char-number">02</span><div><h3>Ángel / Spark</h3><p>Conecta con las criaturas y transforma cada señal en una nueva posibilidad.</p></div><span class="char-code">PULS</span></article>
-          <article class="character"><span class="char-number">03</span><div><h3>Alien Alien / Prisma</h3><p>Experimenta con combinaciones inesperadas para romper las reglas de la arena.</p></div><span class="char-code">PRSM</span></article>
+          <article class="character"><span class="char-number">01</span><div><h3>Adrián / Orbital</h3><p>Observador y sereno, ajusta sus guantes antes de cada desafío y estudia el terreno como si fuera un mapa vivo. Habla poco, pero cuando señala un atajo, el equipo sabe que ha encontrado una ventaja.</p></div><span class="char-code">VCTR</span></article>
+          <article class="character active"><span class="char-number">02</span><div><h3>Ángel / Spark</h3><p>Curioso, empático y siempre atento al más pequeño cambio de luz, se acerca a las criaturas sin miedo. Su entusiasmo convierte cada señal en una posibilidad y recuerda al equipo que la confianza también es estrategia.</p></div><span class="char-code">PULS</span></article>
+          <article class="character"><span class="char-number">03</span><div><h3>Alien Alien / Prisma</h3><p>Impredecible y brillante, sonríe justo cuando la arena parece no tener salida. Mezcla ideas, colores y movimientos imposibles para romper las reglas; detrás de su humor inquieto hay una mente que siempre está imaginando el siguiente giro.</p></div><span class="char-code">PRSM</span></article>
         </div>
       </section>
 
