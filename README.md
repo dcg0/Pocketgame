@@ -93,7 +93,7 @@ Las mismas imágenes también están disponibles como assets del juego en:
 
 La página promocional mantiene el botón de descarga directa del APK:
 
-- [Descargar PoketGame-1.2.2.apk](https://release-assets.githubusercontent.com/github-production-release-asset/1478412750/f80450f1-8304-4e51-8b4c-a93800cc2879?sp=r&sv=2018-11-09&sr=b&spr=https&se=2026-12-06T03%3A36%3A23Z&rscd=attachment%3B+filename%3DPoketGame-1.2.2.apk&rsct=application%2Fvnd.android.package-archive&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2026-12-06T02%3A35%3A26Z&ske=2026-12-06T03%3A36%3A23Z&sks=b&skv=2018-11-09&sig=NDDKQ8sLmywc5%2BIVluFsb55AvYsJXO9Iy%2FRRz18wnUY%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5NjUyNjMyNiwibmJmIjoxNzk2NTI0NTI2LCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.8yWNDi6UGibCIOEchjWKLKLsya7TUv9M0dKW0Y6joMc&response-content-disposition=attachment%3B%20filename%3DPoketGame-1.2.2.apk&response-content-type=application%2Fvnd.android.package-archive)
+- [Descargar PoketGame-1.2.2.apk](https://github.com/dcg0/Pocketgame/releases/download/v1.2.2/PoketGame-1.2.2.apk)
 - [Archivo `PoketGame-1.2.2.zip` en Drive](https://drive.google.com/file/d/1VTZhOpVNTCzGJT-J5zAWqP1eG_EteaL4/view)
 
 > El enlace del APK es firmado y puede caducar. Para una distribución permanente, conviene publicar el APK desde GitHub Releases.
