@@ -1,3 +1,20 @@
+
+![Mapa del pueblo inicial](docs/img/mapa-pueblo.jpg)
+
+## Sitio web
+
+![Sitio web de PoketGame](docs/img/sitio-web.jpg)
+## Vistas previas
+
+**Exploración del mapa**
+
+![Captura del mapa de PoketGame](previews/remaster-mapa-nuevo.png)
+
+**Combate en la arena**
+
+![Captura de la arena de acción de PoketGame](previews/remaster-arena.png)
+
+
 ![Portada oficial: Laboratorio DC con Adrián, Ailen y Ángel](docs/img/portada.jpg)
 
 Aventura de exploración y combate desarrollada con **Godot 4.7.2**. Elige a Adrián, Ángel o Ailen, recorre diez mundos conectados, encuentra criaturas, enfrenta rivales visibles y combate en arenas en tiempo real.
