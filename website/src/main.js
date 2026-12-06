@@ -43,15 +43,15 @@ document.querySelector('#root').innerHTML = `
         <div class="section-kicker">01 / LA SEÑAL</div>
         <div class="story-grid">
           <div><h2>Todo empieza<br /><span>en el laboratorio DC.</span></h2></div>
-          <div class="story-copy"><p>Una señal desconocida atraviesa los monitores. En el corazón del laboratorio, tres jóvenes reciben su primera criatura y el mapa de una región que nadie ha explorado.</p><p>Su misión: atravesar paisajes imposibles, descubrir nuevas formas de vida y demostrar que la estrategia puede cambiar el destino de toda una arena.</p><a class="text-link" href="#equipo">conoce al equipo <span>↓</span></a></div>
+          <div class="story-copy"><p>Una señal desconocida atraviesa los monitores y tiñe de azul los pasillos del laboratorio. El aire huele a metal caliente, las cápsulas vibran bajo la luz roja de emergencia y, en el corazón del complejo, tres jóvenes reciben su primera criatura y el mapa de una región que nadie ha explorado.</p><p>Su misión es cruzar cañones de cristal, senderos cubiertos de niebla y arenas donde el suelo parece guardar memoria. Cada paisaje cambia la estrategia: el viento anuncia el peligro, las luces revelan rutas ocultas y una batalla puede despertar una nueva forma de vida.</p><a class="text-link" href="#equipo">conoce al equipo <span>↓</span></a></div>
         </div>
       </section>
 
       <section class="archive-story section-frame" id="historia-profesor">
         <div class="section-kicker">02 / ARCHIVO PERDIDO DEL LABORATORIO</div>
-        <div class="archive-story-heading"><div><h2>La fuga de<br /><span>Mew y Mewtwo.</span></h2></div><p>El profesor DC abrió el archivo sellado: una secuencia de imágenes, señales y recuerdos sobre la noche en que todo cambió.</p></div>
+        <div class="archive-story-heading"><div><h2>La fuga de<br /><span>Mew y Mewtwo.</span></h2></div><p>El profesor DC abrió el archivo sellado: una secuencia de imágenes, señales y recuerdos sobre la noche en que las luces del laboratorio se apagaron y el mundo exterior escuchó su primer rugido.</p></div>
         <div class="archive-story-panel">
-          <div class="archive-story-copy"><p>El profesor observa a Mew y Mewtwo dentro de la cámara de contención. Una señal desconocida activa el experimento y la energía comienza a desbordarse.</p><p>Reproduce el archivo completo para conocer el origen de la fuga y seguir las imágenes de Drive en el orden original.</p><button class="archive-play-button" id="archive-play-button" type="button"><span>▶</span> REPRODUCIR HISTORIA COMPLETA</button><p class="archive-status" id="archive-status" aria-live="polite">Archivo eneseorden.zip · 01 → 11</p></div>
+          <div class="archive-story-copy"><p>El profesor observa a Mew y Mewtwo dentro de la cámara de contención. El vidrio se empaña, las alarmas laten como un pulso y una señal desconocida activa el experimento mientras la energía comienza a desbordarse.</p><p>Reproduce el archivo completo para seguir el rastro de la fuga: cada imagen conserva un fragmento de aquella noche, desde el silencio de la cámara hasta la primera huella dejada fuera del laboratorio.</p><button class="archive-play-button" id="archive-play-button" type="button"><span>▶</span> REPRODUCIR HISTORIA COMPLETA</button><p class="archive-status" id="archive-status" aria-live="polite">Archivo eneseorden.zip · 01 → 11</p></div>
           <div class="archive-viewer" id="archive-viewer" aria-live="polite"><img src="${base}story-sequence/1.png" alt="Profesor frente a la cámara del laboratorio DC" /><span>ARCHIVO 01 / EL PROFESOR</span></div>
         </div>
         <audio id="archive-audio" preload="metadata" src="${base}audio/historia-profesor-mew-mewtwo.wav"></audio>
@@ -68,14 +68,14 @@ document.querySelector('#root').innerHTML = `
       </section>
 
       <section class="visual-story section-frame">
-        <div class="visual-panel exploration"><img src="${base}game-assets/arena1.png" alt="Adrián, Ángel y Alien Alien cruzan un cañón hacia la arena" /><div class="overlay-label"><span>FIELD LOG / 002</span><strong>Más allá del mapa.</strong></div></div>
-        <div class="visual-panel battle"><img src="${base}game-assets/arena2.png" alt="Adrián, Ángel y Alien Alien observan un combate en la arena" /><div class="overlay-label"><span>ARENA FEED / LIVE</span><strong>La estrategia<br />entra en combate.</strong></div></div>
+        <div class="visual-panel exploration"><img src="${base}game-assets/arena1.png" alt="Adrián, Ángel y Alien Alien cruzan un cañón hacia la arena" /><div class="overlay-label"><span>FIELD LOG / 002</span><strong>El cañón respira.</strong></div></div>
+        <div class="visual-panel battle"><img src="${base}game-assets/arena2.png" alt="Adrián, Ángel y Alien Alien observan un combate en la arena" /><div class="overlay-label"><span>ARENA FEED / LIVE</span><strong>La estrategia<br />lee el terreno.</strong></div></div>
       </section>
 
       <section class="battle-gallery section-frame">
         <div class="section-kicker">03 / BATALLAS EN LA ARENA</div>
-        <div class="battle-gallery-heading"><h2>El combate<br /><span>continúa.</span></h2><p>Nuevas criaturas, nuevas combinaciones y una arena que nunca repite la misma batalla.</p></div>
-        <div class="battle-grid"><article class="battle-card"><img src="${base}game-assets/arena3.jpg" alt="Adrián, Ángel y Alien Alien presencian una batalla de criaturas de fuego y agua" /><div><span>ARENA / 03</span><strong>Fuego contra agua.</strong></div></article><article class="battle-card"><img src="${base}game-assets/arena4.jpg" alt="El equipo coordina un ataque de tres criaturas en la arena nocturna" /><div><span>ARENA / 04</span><strong>Una señal. Tres ataques.</strong></div></article></div>
+        <div class="battle-gallery-heading"><h2>El combate<br /><span>continúa.</span></h2><p>Nuevas criaturas, nuevas combinaciones y una arena que nunca repite la misma batalla: el calor distorsiona el horizonte y cada sombra puede esconder una ruta.</p></div>
+        <div class="battle-grid"><article class="battle-card"><img src="${base}game-assets/arena3.jpg" alt="Adrián, Ángel y Alien Alien presencian una batalla de criaturas de fuego y agua" /><div><span>ARENA / 03</span><strong>Fuego contra agua.</strong></div></article><article class="battle-card"><img src="${base}game-assets/arena4.jpg" alt="El equipo coordina un ataque de tres criaturas en la arena nocturna" /><div><span>ARENA / 04</span><strong>La noche responde.</strong></div></article></div>
       </section>
 
       <section class="final-cta section-frame">
