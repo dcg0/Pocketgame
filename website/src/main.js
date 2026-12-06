@@ -16,7 +16,7 @@ document.querySelector('#root').innerHTML = `
 
     <section class="lab-intro" aria-label="Laboratorio DC">
       <div class="lab-intro-image"><img src="${base}laboratorio-dc.png" alt="Escena del laboratorio DC con el científico y la cápsula de una criatura" /><div class="lab-intro-stamp">DC LAB / ARCHIVE 001</div></div>
-      <div class="lab-intro-video"><div class="video-heading"><span class="eyebrow">TRANSMISIÓN ENTRANTE / DRIVE FILE</span><h2>Así comienza<br /><span>la señal.</span></h2><p>Una mirada al laboratorio donde todo empieza.</p></div><video controls playsinline preload="metadata" poster="${base}laboratorio-dc.png"><source src="${base}game-assets/laboratorio.mp4" type="video/mp4" />Tu navegador no puede reproducir este video.</video><div class="voice-sequence"><button class="voice-button" id="voice-sequence-button" type="button"><span>▶</span> ESCUCHAR LA HISTORIA</button><p id="voice-sequence-status" class="voice-sequence-status" aria-live="polite">Voz femenina · secuencia visual del laboratorio</p><div class="sequence-viewer" id="sequence-viewer" aria-live="polite"><img src="${base}game-assets/arena1.png" alt="Secuencia visual PocketGame" /><span>IMAGEN 01 / DRIVE SEQUENCE</span></div></div></div>
+      <div class="lab-intro-video"><div class="video-heading"><span class="eyebrow">TRANSMISIÓN ENTRANTE / DRIVE FILE</span><h2>Así comienza<br /><span>la señal.</span></h2><p>Una mirada al laboratorio donde todo empieza.</p></div><video controls playsinline preload="metadata" poster="${base}laboratorio-dc.png"><source src="${base}game-assets/laboratorio.mp4" type="video/mp4" />Tu navegador no puede reproducir este video.</video><div class="voice-sequence"><button class="voice-button" id="voice-sequence-button" type="button"><span>▶</span> ESCUCHAR LA HISTORIA</button><audio id="voice-sequence-audio" preload="metadata" src="${base}audio/pocketgame-narracion-femenina.wav"></audio><p id="voice-sequence-status" class="voice-sequence-status" aria-live="polite">Voz femenina · secuencia visual del laboratorio</p><div class="sequence-viewer" id="sequence-viewer" aria-live="polite"><img src="${base}game-assets/arena1.png" alt="Secuencia visual PocketGame" /><span>IMAGEN 01 / DRIVE SEQUENCE</span></div></div></div>
     </section>
 
     <main id="inicio">
@@ -79,6 +79,7 @@ document.querySelector('#root').innerHTML = `
 
 
 const sequenceButton = document.querySelector('#voice-sequence-button');
+const sequenceAudio = document.querySelector('#voice-sequence-audio');
 const sequenceStatus = document.querySelector('#voice-sequence-status');
 const sequenceViewer = document.querySelector('#sequence-viewer');
 const sequenceImages = [
@@ -102,6 +103,30 @@ function showSequenceImage(index) {
   sequenceViewer.innerHTML = `<img src="${item.src}" alt="${item.alt}" /><span>${item.label}</span>`;
 }
 
+function playBrowserVoiceFallback() {
+  if (!('speechSynthesis' in window)) return Promise.reject(new Error('speech-unavailable'));
+  return new Promise((resolve, reject) => {
+    const speak = () => {
+      const utterance = new SpeechSynthesisUtterance(narration);
+      utterance.lang = 'es-MX';
+      utterance.rate = 0.92;
+      utterance.pitch = 1.08;
+      const voice = selectFemaleSpanishVoice(window.speechSynthesis.getVoices());
+      if (voice) utterance.voice = voice;
+      utterance.onstart = () => { sequenceStatus.textContent = 'Reproduciendo voz del navegador · imágenes en orden'; resolve(); };
+      utterance.onerror = () => reject(new Error('speech-error'));
+      window.speechSynthesis.speak(utterance);
+    };
+    if (window.speechSynthesis.getVoices().length) speak();
+    else window.speechSynthesis.addEventListener('voiceschanged', speak, { once: true });
+  });
+}
+
+sequenceAudio?.addEventListener('ended', () => {
+  clearInterval(sequenceTimer);
+  sequenceStatus.textContent = 'Narración completada · vuelve a pulsar para reproducirla';
+});
+
 sequenceButton?.addEventListener('click', () => {
   window.speechSynthesis?.cancel();
   clearInterval(sequenceTimer);
@@ -116,24 +141,16 @@ sequenceButton?.addEventListener('click', () => {
     showSequenceImage(index);
   }, 3200);
 
-  if (!('speechSynthesis' in window)) {
-    sequenceStatus.textContent = 'Tu navegador no permite reproducir voz; se muestra la secuencia visual.';
-    return;
+  if (sequenceAudio) {
+    sequenceAudio.currentTime = 0;
+    sequenceAudio.play()
+      .then(() => { sequenceStatus.textContent = 'Reproduciendo voz femenina · imágenes en orden'; })
+      .catch(() => playBrowserVoiceFallback().catch(() => {
+        sequenceStatus.textContent = 'La secuencia visual continúa; el navegador bloqueó el audio.';
+      }));
+  } else {
+    playBrowserVoiceFallback().catch(() => {
+      sequenceStatus.textContent = 'La secuencia visual continúa; el navegador no tiene voz disponible.';
+    });
   }
-
-  const speak = () => {
-    const utterance = new SpeechSynthesisUtterance(narration);
-    utterance.lang = 'es-MX';
-    utterance.rate = 0.92;
-    utterance.pitch = 1.08;
-    const voice = selectFemaleSpanishVoice(window.speechSynthesis.getVoices());
-    if (voice) utterance.voice = voice;
-    utterance.onstart = () => { sequenceStatus.textContent = 'Reproduciendo narración femenina · imágenes en orden'; };
-    utterance.onend = () => { sequenceStatus.textContent = 'Secuencia completada · vuelve a pulsar para reproducirla'; };
-    utterance.onerror = () => { sequenceStatus.textContent = 'No se pudo iniciar la voz; la secuencia visual continúa.'; };
-    window.speechSynthesis.speak(utterance);
-  };
-
-  if (window.speechSynthesis.getVoices().length) speak();
-  else window.speechSynthesis.addEventListener('voiceschanged', speak, { once: true });
 });
