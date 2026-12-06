@@ -1,6 +1,6 @@
 # PocketGame
 
-![Portada de PocketGame](./website/public/game-assets/cover.png)
+![Portada de PocketGame](./website/public/game-assets/portada.png)
 
 ## DC Laboratory
 
@@ -98,7 +98,7 @@ La página promocional se encuentra en [`website/`](./website/). Incluye:
 
 - Portada PocketGame con subtítulo **DC Laboratory**.
 - Logo vectorial tipo pokébola en [`pokeball-mark.svg`](./website/public/pokeball-mark.svg).
-- Imagen de portada en [`cover.png`](./website/public/game-assets/cover.png).
+- Imagen de portada en [`cover.png`](./website/public/game-assets/portada.png).
 - Imagen del laboratorio en [`laboratorio-dc.png`](./website/public/laboratorio-dc.png).
 - Video del laboratorio en [`laboratorio.mp4`](./website/public/game-assets/laboratorio.mp4).
 - Escenas de exploración [`arena1.png`](./website/public/game-assets/arena1.png) y [`arena2.png`](./website/public/game-assets/arena2.png).
