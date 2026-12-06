@@ -1,0 +1,78 @@
+import './styles.css';
+
+const base = import.meta.env.BASE_URL;
+
+const apkUrl = 'https://release-assets.githubusercontent.com/github-production-release-asset/1478412750/f80450f1-8304-4e51-8b4c-a93800cc2879?sp=r&sv=2018-11-09&sr=b&spr=https&se=2026-12-06T03%3A36%3A23Z&rscd=attachment%3B+filename%3DPoketGame-1.2.2.apk&rsct=application%2Fvnd.android.package-archive&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2026-12-06T02%3A35%3A26Z&ske=2026-12-06T03%3A36%3A23Z&sks=b&skv=2018-11-09&sig=NDDKQ8sLmywc5%2BIVluFsb55AvYsJXO9Iy%2FRRz18wnUY%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5NjUyNjMyNiwibmJmIjoxNzk2NTI0NTI2LCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.8yWNDi6UGibCIOEchjWKLKLsya7TUv9M0dKW0Y6joMc&response-content-disposition=attachment%3B%20filename%3DPoketGame-1.2.2.apk&response-content-type=application%2Fvnd.android.package-archive';
+const labUrl = 'https://dcg0.github.io/El-laboratorio/';
+
+document.querySelector('#root').innerHTML = `
+  <div class="site-shell">
+    <div class="scanlines"></div>
+    <header class="topbar">
+      <a class="wordmark" href="#inicio" aria-label="PocketGame inicio"><img class="logo-mark" src="${base}pokeball-mark.svg" alt="" /> POCKET<span>GAME</span></a>
+      <div class="system-state"><span class="pulse-dot"></span> SISTEMA ACTIVO / 2026</div>
+      <a class="lab-mini" href="${labUrl}" target="_blank" rel="noreferrer">LABORATORIO DC ↗</a>
+    </header>
+
+    <section class="lab-intro" aria-label="Laboratorio DC">
+      <div class="lab-intro-image"><img src="${base}laboratorio-dc.png" alt="Escena del laboratorio DC con el científico y la cápsula de una criatura" /><div class="lab-intro-stamp">DC LAB / ARCHIVE 001</div></div>
+      <div class="lab-intro-video"><div class="video-heading"><span class="eyebrow">TRANSMISIÓN ENTRANTE / DRIVE FILE</span><h2>Así comienza<br /><span>la señal.</span></h2><p>Una mirada al laboratorio donde todo empieza.</p></div><video controls playsinline preload="metadata" poster="${base}laboratorio-dc.png"><source src="${base}game-assets/laboratorio.mp4" type="video/mp4" />Tu navegador no puede reproducir este video.</video></div>
+    </section>
+
+    <main id="inicio">
+      <section class="hero section-frame">
+        <div class="hero-copy">
+          <p class="eyebrow">DC LABORATORY // PROTOCOLO PG-01</p>
+          <h1>Pocket<br /><em>Game</em></h1>
+          <p class="site-subtitle">DC Laboratory</p>
+          <p class="hero-lead">Dos poderosos Pokémon escapan del laboratorio. Tres jóvenes son elegidos por su tío DC para esta aventura: PocketGame.</p>
+          <div class="hero-actions">
+            <a class="download-btn neon-button" href="${apkUrl}" download="PoketGame-1.2.2.apk"><span>↓</span> DESCARGAR APK <small>v1.2.2 · ANDROID</small></a>
+            <a class="lab-btn neon-button" href="${labUrl}" target="_blank" rel="noreferrer">LABORATORIO DC <span>↗</span></a>
+          </div>
+          <div class="terminal-readout"><span>root@pocketgame:~$</span> launch adventure --arena<br /><b>✓ enlace establecido · tu partida comienza aquí</b></div>
+        </div>
+        <div class="hero-art art-card">
+          <img src="${base}game-assets/cover.png" alt="Adrián, Ángel y Alien Alien frente a la entrada de la arena" />
+          <div class="image-tag top-tag">ORIGIN POINT <b>001</b></div>
+          <div class="image-tag bottom-tag">CREATURE SIGNAL <b>DETECTED</b></div>
+        </div>
+      </section>
+
+      <section class="story section-frame">
+        <div class="section-kicker">01 / LA SEÑAL</div>
+        <div class="story-grid">
+          <div><h2>Todo empieza<br /><span>en el laboratorio DC.</span></h2></div>
+          <div class="story-copy"><p>Una señal desconocida atraviesa los monitores. En el corazón del laboratorio, tres jóvenes reciben su primera criatura y el mapa de una región que nadie ha explorado.</p><p>Su misión: atravesar paisajes imposibles, descubrir nuevas formas de vida y demostrar que la estrategia puede cambiar el destino de toda una arena.</p><a class="text-link" href="#equipo">conoce al equipo <span>↓</span></a></div>
+        </div>
+      </section>
+
+      <section class="cast section-frame" id="equipo">
+        <div class="section-kicker">02 / UN EQUIPO, TRES RUTAS</div>
+        <div class="cast-heading"><h2>Elige tu<br /><span>frecuencia.</span></h2><p>Cada personaje aporta una forma distinta de leer el mundo. Juntos, son la señal completa.</p></div>
+        <div class="character-list">
+          <article class="character"><span class="char-number">01</span><div><h3>Adrián / Orbital</h3><p>Lee el terreno, encuentra atajos y convierte cada movimiento en una ventaja.</p></div><span class="char-code">VCTR</span></article>
+          <article class="character active"><span class="char-number">02</span><div><h3>Ángel / Spark</h3><p>Conecta con las criaturas y transforma cada señal en una nueva posibilidad.</p></div><span class="char-code">PULS</span></article>
+          <article class="character"><span class="char-number">03</span><div><h3>Alien Alien / Prisma</h3><p>Experimenta con combinaciones inesperadas para romper las reglas de la arena.</p></div><span class="char-code">PRSM</span></article>
+        </div>
+      </section>
+
+      <section class="visual-story section-frame">
+        <div class="visual-panel exploration"><img src="${base}game-assets/arena1.png" alt="Adrián, Ángel y Alien Alien cruzan un cañón hacia la arena" /><div class="overlay-label"><span>FIELD LOG / 002</span><strong>Más allá del mapa.</strong></div></div>
+        <div class="visual-panel battle"><img src="${base}game-assets/arena2.png" alt="Adrián, Ángel y Alien Alien observan un combate en la arena" /><div class="overlay-label"><span>ARENA FEED / LIVE</span><strong>La estrategia<br />entra en combate.</strong></div></div>
+      </section>
+
+      <section class="battle-gallery section-frame">
+        <div class="section-kicker">03 / BATALLAS EN LA ARENA</div>
+        <div class="battle-gallery-heading"><h2>El combate<br /><span>continúa.</span></h2><p>Nuevas criaturas, nuevas combinaciones y una arena que nunca repite la misma batalla.</p></div>
+        <div class="battle-grid"><article class="battle-card"><img src="${base}game-assets/arena3.jpg" alt="Adrián, Ángel y Alien Alien presencian una batalla de criaturas de fuego y agua" /><div><span>ARENA / 03</span><strong>Fuego contra agua.</strong></div></article><article class="battle-card"><img src="${base}game-assets/arena4.jpg" alt="El equipo coordina un ataque de tres criaturas en la arena nocturna" /><div><span>ARENA / 04</span><strong>Una señal. Tres ataques.</strong></div></article></div>
+      </section>
+
+      <section class="final-cta section-frame">
+        <p class="eyebrow">POCKETGAME // OPEN BETA SIGNAL</p><h2>Tu primera<br /><em>criatura te espera.</em></h2><p>Descarga el APK, cruza la puerta del laboratorio y escribe tu propia ruta en la arena.</p><a class="download-btn neon-button" href="${apkUrl}" download="PoketGame-1.2.2.apk"><span>↓</span> DESCARGAR POCKETGAME</a>
+      </section>
+    </main>
+
+    <footer><span>POCKETGAME / DC LABORATORY</span><span>APK ANDROID · v1.2.2</span><a href="https://github.com/dcg0/Pocketgame" target="_blank" rel="noreferrer">CÓDIGO EN GITHUB ↗</a><a href="${labUrl}" target="_blank" rel="noreferrer">VISITAR LABORATORIO DC ↗</a></footer>
+  </div>
+`;

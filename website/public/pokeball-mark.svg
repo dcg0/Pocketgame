@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Logo de PoketGame">
+  <circle cx="32" cy="32" r="27" fill="#fff" stroke="#101a3a" stroke-width="5"/>
+  <path d="M7 32h50" stroke="#101a3a" stroke-width="7"/>
+  <path d="M8 29a25 25 0 0 1 48 0H8Z" fill="#ff3b30"/>
+  <path d="M8 35a25 25 0 0 0 48 0H8Z" fill="#2f6bff"/>
+  <circle cx="32" cy="32" r="11" fill="#ffd43b" stroke="#101a3a" stroke-width="5"/>
+  <circle cx="32" cy="32" r="4" fill="#fff"/>
+</svg>
