@@ -16,7 +16,7 @@ document.querySelector('#root').innerHTML = `
 
     <section class="lab-intro" aria-label="Laboratorio DC">
       <div class="lab-intro-image"><img src="${base}laboratorio-dc.png" alt="Escena del laboratorio DC con el científico y la cápsula de una criatura" /><div class="lab-intro-stamp">DC LAB / ARCHIVE 001</div></div>
-      <div class="lab-intro-video"><div class="video-heading"><span class="eyebrow">TRANSMISIÓN ENTRANTE / DRIVE FILE</span><h2>Así comienza<br /><span>la señal.</span></h2><p>Una mirada al laboratorio donde todo empieza.</p></div><video controls playsinline preload="metadata" poster="${base}laboratorio-dc.png"><source src="${base}game-assets/laboratorio.mp4" type="video/mp4" />Tu navegador no puede reproducir este video.</video></div>
+      <div class="lab-intro-video"><div class="video-heading"><span class="eyebrow">TRANSMISIÓN ENTRANTE / DRIVE FILE</span><h2>Así comienza<br /><span>la señal.</span></h2><p>Una mirada al laboratorio donde todo empieza.</p></div><video controls playsinline preload="metadata" poster="${base}laboratorio-dc.png"><source src="${base}game-assets/laboratorio.mp4" type="video/mp4" />Tu navegador no puede reproducir este video.</video><div class="voice-sequence"><button class="voice-button" id="voice-sequence-button" type="button"><span>▶</span> ESCUCHAR LA HISTORIA</button><p id="voice-sequence-status" class="voice-sequence-status" aria-live="polite">Voz femenina · secuencia visual del laboratorio</p><div class="sequence-viewer" id="sequence-viewer" aria-live="polite"><img src="${base}game-assets/arena1.png" alt="Secuencia visual PocketGame" /><span>IMAGEN 01 / DRIVE SEQUENCE</span></div></div></div>
     </section>
 
     <main id="inicio">
@@ -76,3 +76,64 @@ document.querySelector('#root').innerHTML = `
     <footer><span>POCKETGAME / DC LABORATORY</span><span>APK ANDROID · v1.2.2</span><a href="https://github.com/dcg0/Pocketgame" target="_blank" rel="noreferrer">CÓDIGO EN GITHUB ↗</a><a href="${labUrl}" target="_blank" rel="noreferrer">VISITAR LABORATORIO DC ↗</a></footer>
   </div>
 `;
+
+
+const sequenceButton = document.querySelector('#voice-sequence-button');
+const sequenceStatus = document.querySelector('#voice-sequence-status');
+const sequenceViewer = document.querySelector('#sequence-viewer');
+const sequenceImages = [
+  { src: `${base}game-assets/arena1.png`, alt: 'Exploración de la primera arena', label: 'IMAGEN 01 / EXPLORACIÓN' },
+  { src: `${base}game-assets/arena2.png`, alt: 'Equipo frente a una arena de combate', label: 'IMAGEN 02 / SEÑAL DE ARENA' },
+  { src: `${base}game-assets/arena3.jpg`, alt: 'Batalla de criaturas de fuego y agua', label: 'IMAGEN 03 / BATALLA' },
+  { src: `${base}game-assets/arena4.jpg`, alt: 'Batalla nocturna en la arena', label: 'IMAGEN 04 / BATALLA NOCTURNA' },
+];
+const narration = 'Bienvenido a PocketGame. Todo comienza en el laboratorio DC. Dos poderosos Pokémon escapan del laboratorio. Adrián, Ángel y Alien Alien son elegidos por su tío DC para seguir la señal, explorar nuevas arenas y enfrentar criaturas increíbles. Tu aventura comienza ahora.';
+let sequenceTimer;
+
+function selectFemaleSpanishVoice(voices) {
+  return voices.find((voice) => /es[-_](MX|419|ES|US)/i.test(voice.lang) && /female|mujer|paulina|monica|luciana|sofia|helena|laura|carmen/i.test(voice.name))
+    || voices.find((voice) => /^es[-_]/i.test(voice.lang) && /female|mujer|paulina|monica|luciana|sofia|helena|laura|carmen/i.test(voice.name))
+    || voices.find((voice) => /^es[-_]/i.test(voice.lang))
+    || voices.find((voice) => /female|mujer/i.test(voice.name));
+}
+
+function showSequenceImage(index) {
+  const item = sequenceImages[index % sequenceImages.length];
+  sequenceViewer.innerHTML = `<img src="${item.src}" alt="${item.alt}" /><span>${item.label}</span>`;
+}
+
+sequenceButton?.addEventListener('click', () => {
+  window.speechSynthesis?.cancel();
+  clearInterval(sequenceTimer);
+  let index = 0;
+  showSequenceImage(index);
+  sequenceTimer = window.setInterval(() => {
+    index += 1;
+    if (index >= sequenceImages.length) {
+      clearInterval(sequenceTimer);
+      return;
+    }
+    showSequenceImage(index);
+  }, 3200);
+
+  if (!('speechSynthesis' in window)) {
+    sequenceStatus.textContent = 'Tu navegador no permite reproducir voz; se muestra la secuencia visual.';
+    return;
+  }
+
+  const speak = () => {
+    const utterance = new SpeechSynthesisUtterance(narration);
+    utterance.lang = 'es-MX';
+    utterance.rate = 0.92;
+    utterance.pitch = 1.08;
+    const voice = selectFemaleSpanishVoice(window.speechSynthesis.getVoices());
+    if (voice) utterance.voice = voice;
+    utterance.onstart = () => { sequenceStatus.textContent = 'Reproduciendo narración femenina · imágenes en orden'; };
+    utterance.onend = () => { sequenceStatus.textContent = 'Secuencia completada · vuelve a pulsar para reproducirla'; };
+    utterance.onerror = () => { sequenceStatus.textContent = 'No se pudo iniciar la voz; la secuencia visual continúa.'; };
+    window.speechSynthesis.speak(utterance);
+  };
+
+  if (window.speechSynthesis.getVoices().length) speak();
+  else window.speechSynthesis.addEventListener('voiceschanged', speak, { once: true });
+});
