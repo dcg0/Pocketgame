@@ -58,6 +58,30 @@ document.querySelector('#root').innerHTML = `
         <audio id="archive-audio" preload="metadata" aria-label="Narración femenina de la historia del profesor, Mew y Mewtwo" src="${base}audio/historia-profesor-mew-mewtwo.wav"></audio>
       </section>
 
+      <section class="initial-story section-frame" id="historia-inicial" aria-labelledby="initial-story-title">
+        <div class="section-kicker">03 / MEMORIA FUNDADORA</div>
+        <div class="initial-story-heading"><div><h2 id="initial-story-title">La historia<br /><span>inicial.</span></h2></div><p>Antes de que Adrián, Ailen y Ángel recibieran su misión, una amistad olvidada volvió a despertar dentro del laboratorio.</p></div>
+        <div class="initial-story-layout">
+          <article class="initial-story-copy">
+            <p>El Profesor y Mewtwo se conocieron cuando eran niños; tenían la misma edad. Al Profesor no le gustaba capturar Pokémon, tenía otros ideales, y Mewtwo se llevaba bien con él porque tampoco quería ser capturado ni vivir dentro de una esfera siguiendo órdenes. Así formaron un equipo especial. Nadie se metía con ellos: eran muy listos y, con el poder de Mewtwo, nadie se atrevía a molestarlos.</p>
+            <p>Con el tiempo, el Profesor perdió contacto con Mewtwo y poco a poco se olvidó de él. Jamás imaginó que quince años después lo encontraría en un laboratorio donde él mismo trabajaba. Al revisar los registros, descubrió el Proyecto 987: Arma Pokémon. Cuando se vieron, se reconocieron al instante. Mewtwo le habló telepáticamente:</p>
+            <blockquote>—Tú también eres parte de esto.</blockquote>
+            <p>El Profesor, feliz de verlo pero horrorizado por la situación, le dijo en voz baja:</p>
+            <blockquote>—Cállate, yo no sabía nada de esto. Te ayudaré a escapar. Espera el momento indicado, déjame pensar.</blockquote>
+            <p>Pero Mewtwo no esperó. En cuanto el Profesor liberó a Mew, se abrazaron con alegría y se apresuraron hacia la salida. Debían hacerlo en silencio para no activar las alarmas. Sin embargo, al abrir la cápsula y apagar los rayos que mantenían a Mewtwo inmovilizado, este, lleno de confusión y furia, atacó. No había otra opción: o lo sacaba por la fuerza o tendría que devolverlo a la cápsula. Así que, a regañadientes, el Profesor aprovechó que estaba débil y tuvo que golpearlo hasta sacarlo del complejo. No quería hacerlo, pero era la única forma de salvarlo.</p>
+            <p>Desde ese día, el Profesor decidió construir su propio laboratorio con un propósito claro y firme: mejorar a los Pokémon sin experimentos, sin modificaciones artificiales y sin violencia. Únicamente a través del estudio, el entrenamiento respetuoso y el cuidado genuino. Más avanzado y con mejor tecnología, pero dedicado a proteger y comprender, no a alterar ni explotar. Comenzó a prepararse para el futuro, reclutando a jóvenes valientes que entrenaran a sus Pokémon con respeto y sabiduría. Porque sabía que algún día Mewtwo podría volver, y cuando eso ocurriera, debían estar listos.</p>
+            <p class="story-ending">Y así comienza la gran aventura de Adrián, Ailen y Ángel.</p>
+            <div class="story-keys"><h3>Claves de la señal</h3><p>1 · 2 · 3 · 4 · 000 · 123 · 321 · 789 · 987</p><p>angelin cara de calcetín</p></div>
+            <button class="initial-story-button" id="initial-story-button" type="button" aria-controls="initial-story-status" aria-describedby="initial-story-status"><span aria-hidden="true">📖</span> LA HISTORIA INICIAL</button>
+            <p class="initial-story-status" id="initial-story-status" role="status" aria-live="polite">Narración femenina · historia y claves listas para reproducir</p>
+          </article>
+          <div class="initial-story-images" aria-label="Imágenes de la secuencia archivada del laboratorio">
+            <figure><img src="${base}story-sequence/3.jpg" alt="Mew y Mewtwo durante la fuga del laboratorio" /><figcaption>ARCHIVO 03 / LIBERACIÓN</figcaption></figure>
+            <figure><img src="${base}story-sequence/7.jpg" alt="La señal de Mewtwo atraviesa el laboratorio" /><figcaption>ARCHIVO 07 / LA SEÑAL</figcaption></figure>
+          </div>
+        </div>
+      </section>
+
       <section class="cast section-frame" id="equipo">
         <div class="section-kicker">02 / UN EQUIPO, TRES RUTAS</div>
         <div class="cast-heading"><h2>Elige tu<br /><span>frecuencia.</span></h2><p>Cada personaje aporta una forma distinta de leer el mundo. Juntos, son la señal completa: tres miradas, tres ritmos y una misma promesa de aventura.</p></div>
@@ -234,4 +258,30 @@ archiveButton?.addEventListener('click', () => {
 archiveAudio?.addEventListener('ended', () => {
   clearInterval(archiveTimer);
   archiveStatus.textContent = 'Historia completa terminada · archivo 01 → 11';
+});
+
+const initialStoryButton = document.querySelector('#initial-story-button');
+const initialStoryStatus = document.querySelector('#initial-story-status');
+const initialStoryNarration = `El Profesor y Mewtwo se conocieron cuando eran niños; tenían la misma edad. Al Profesor no le gustaba capturar Pokémon, tenía otros ideales, y Mewtwo se llevaba bien con él porque tampoco quería ser capturado ni vivir dentro de una esfera siguiendo órdenes. Así formaron un equipo especial. Nadie se metía con ellos: eran muy listos y, con el poder de Mewtwo, nadie se atrevía a molestarlos. Con el tiempo, el Profesor perdió contacto con Mewtwo y poco a poco se olvidó de él. Jamás imaginó que quince años después lo encontraría en un laboratorio donde él mismo trabajaba. Al revisar los registros, descubrió el Proyecto 987: Arma Pokémon. Cuando se vieron, se reconocieron al instante. Mewtwo le habló telepáticamente: Tú también eres parte de esto. El Profesor le dijo: Cállate, yo no sabía nada de esto. Te ayudaré a escapar. Espera el momento indicado, déjame pensar. Pero Mewtwo no esperó. En cuanto el Profesor liberó a Mew, se abrazaron con alegría y se apresuraron hacia la salida. Debían hacerlo en silencio para no activar las alarmas. Sin embargo, al abrir la cápsula y apagar los rayos que mantenían a Mewtwo inmovilizado, este, lleno de confusión y furia, atacó. No había otra opción: o lo sacaba por la fuerza o tendría que devolverlo a la cápsula. Así que, a regañadientes, el Profesor aprovechó que estaba débil y tuvo que golpearlo hasta sacarlo del complejo. No quería hacerlo, pero era la única forma de salvarlo. Desde ese día, el Profesor decidió construir su propio laboratorio con un propósito claro y firme: mejorar a los Pokémon sin experimentos, sin modificaciones artificiales y sin violencia. Únicamente a través del estudio, el entrenamiento respetuoso y el cuidado genuino. Más avanzado y con mejor tecnología, pero dedicado a proteger y comprender, no a alterar ni explotar. Comenzó a prepararse para el futuro, reclutando a jóvenes valientes que entrenaran a sus Pokémon con respeto y sabiduría. Porque sabía que algún día Mewtwo podría volver, y cuando eso ocurriera, debían estar listos. Y así comienza la gran aventura de Adrián, Ailen y Ángel. Ahora escucha las claves: uno, dos, tres, cuatro; cero cero cero; uno dos tres; tres dos uno; siete ocho nueve; nueve ocho siete; y angelin cara de calcetín.`;
+
+initialStoryButton?.addEventListener('click', () => {
+  if (!('speechSynthesis' in window)) {
+    initialStoryStatus.textContent = 'La narración no está disponible en este navegador; lee la historia y las claves en pantalla.';
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const speakInitialStory = () => {
+    const utterance = new SpeechSynthesisUtterance(initialStoryNarration);
+    utterance.lang = 'es-MX';
+    utterance.rate = 0.9;
+    utterance.pitch = 1.08;
+    const voice = selectFemaleSpanishVoice(window.speechSynthesis.getVoices());
+    if (voice) utterance.voice = voice;
+    utterance.onstart = () => { initialStoryStatus.textContent = 'Reproduciendo voz femenina · al final se dictarán las claves'; };
+    utterance.onend = () => { initialStoryStatus.textContent = 'Historia y claves completadas · vuelve a pulsar para escucharla'; };
+    utterance.onerror = () => { initialStoryStatus.textContent = 'La narración fue bloqueada; pulsa otra vez para permitir el audio.'; };
+    window.speechSynthesis.speak(utterance);
+  };
+  if (window.speechSynthesis.getVoices().length) speakInitialStory();
+  else window.speechSynthesis.addEventListener('voiceschanged', speakInitialStory, { once: true });
 });
