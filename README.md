@@ -10,7 +10,7 @@
 ![Captura de la arena de acción de PoketGame](previews/remaster-arena.png)
 
 
-![Portada oficial: Laboratorio DC con Adrián, Ailen y Ángel](docs/img/portada.jpg)
+![Portada oficial: Laboratorio DC con Adrián, Ailen y Ángel](docs/img/portada.png)
 
 Aventura de exploración y combate desarrollada con **Godot 4.7.2**. Elige a Adrián, Ángel o Ailen, recorre diez mundos conectados, encuentra criaturas, enfrenta rivales visibles y combate en arenas en tiempo real.
 
@@ -18,7 +18,7 @@ PoketGame es el nombre del juego; el Profesor DC permanece como personaje de la 
 
 ## Laboratorio DC
 
-![Laboratorio DC](docs/img/laboratorio-dc.png)
+![Laboratorio DC](docs/img/laboratorio-dc.jpg)
 
 ## Mundo
 
