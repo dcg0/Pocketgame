@@ -71,3 +71,5 @@ footer{border-top:1px solid rgba(39,55,97,.55)}
 button:focus-visible,.neon-button:focus-visible,.text-link:focus-visible,.lab-mini:focus-visible,.wordmark:focus-visible,.skip-link:focus-visible{outline:3px solid var(--lime);outline-offset:4px}
 [aria-live]{isolation:isolate}
 @media(max-width:520px){.skip-link{left:18px;right:18px;text-align:center}.voice-button,.archive-play-button{min-height:44px}}
+
+@media(forced-colors:active){button:focus-visible,a:focus-visible{outline:2px solid CanvasText;outline-offset:3px}.skip-link{background:Canvas;color:CanvasText;border-color:CanvasText}}
