@@ -1,5 +1,26 @@
 # PoketGame
 
+# PoketGame
+
+![Portada oficial: Laboratorio DC con Adrián, Ailen y Ángel](docs/img/portada.jpg)
+
+Aventura de exploración y combate desarrollada con **Godot 4.7.2**. Elige a Adrián, Ángel o Ailen, recorre diez mundos conectados, encuentra criaturas, enfrenta rivales visibles y combate en arenas en tiempo real.
+
+PoketGame es el nombre del juego; el Profesor DC permanece como personaje de la historia.
+
+## Laboratorio DC
+
+![Laboratorio DC](docs/img/laboratorio-dc.png)
+
+## Mundo
+
+Cada zona tiene su hierba alta, sus criaturas y sus especiales escondidos, y todas las salidas funcionan en los dos sentidos.
+
+![Mapa del pueblo inicial](docs/img/mapa-pueblo.jpg)
+
+## Sitio web
+
+![Sitio web de PoketGame](docs/img/sitio-web.jpg)
 Aventura de exploración y combate desarrollada con Godot 4.7.2. Elige a Adrián, Ángel o Ailen, recorre diez mundos conectados, encuentra criaturas, enfrenta rivales visibles y combate en arenas en tiempo real. **PoketGame** es el nombre del juego; el Profesor DC permanece como personaje de la historia.
 
 ## Contenido
@@ -48,7 +69,27 @@ Tras ganar 20 batallas, puedes volver con el Profesor e intentar desbloquear a M
 Abre `project.godot` con Godot 4.7.2 o posterior y ejecuta la escena principal. El proyecto incluye ilustraciones, fondos, retratos, arenas, música, efectos, voz y hojas de sprites en `assets/`. El archivo de guardado usa el directorio local de usuario de Godot.
 
 Antes de exportar, ejecuta la prueba de humo y las pruebas de combate/captura. La guía de [compilación Android](ANDROID_BUILD.md) describe la configuración requerida; el repositorio incluye el preset Android y un script de compilación reproducible.
+# PoketGame
 
+![Portada oficial: Laboratorio DC con Adrián, Ailen y Ángel](docs/img/portada.jpg)
+
+Aventura de exploración y combate desarrollada con **Godot 4.7.2**. Elige a Adrián, Ángel o Ailen, recorre diez mundos conectados, encuentra criaturas, enfrenta rivales visibles y combate en arenas en tiempo real.
+
+PoketGame es el nombre del juego; el Profesor DC permanece como personaje de la historia.
+
+## Laboratorio DC
+
+![Laboratorio DC](docs/img/laboratorio-dc.png)
+
+## Mundo
+
+Cada zona tiene su hierba alta, sus criaturas y sus especiales escondidos, y todas las salidas funcionan en los dos sentidos.
+
+![Mapa del pueblo inicial](docs/img/mapa-pueblo.jpg)
+
+## Sitio web
+
+![Sitio web de PoketGame](docs/img/sitio-web.jpg)
 ## Vistas previas
 
 **Exploración del mapa**
