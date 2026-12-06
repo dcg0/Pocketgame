@@ -1051,6 +1051,13 @@ func _add_grass(pos: Vector2, size: Vector2) -> void:
 	current_map_grass.append(Rect2(pos, size))
 
 func _add_npc(id: String, title: String, pos: Vector2, color: Color) -> void:
+	var shadow := ColorRect.new()
+	shadow.color = Color("#182430", 0.38)
+	shadow.position = pos + Vector2(-2, 12)
+	shadow.size = Vector2(14, 3)
+	shadow.z_index = 7
+	shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	world_parent.add_child(shadow)
 	var npc := ColorRect.new()
 	npc.name = "NPC_" + id
 	npc.color = color
@@ -1058,8 +1065,36 @@ func _add_npc(id: String, title: String, pos: Vector2, color: Color) -> void:
 	npc.size = Vector2(10, 13)
 	npc.z_index = 8
 	world_parent.add_child(npc)
+	var skin_color := Color("#f1c79e")
+	var hair_color := color.darkened(0.52)
+	var pants_color := Color("#354358")
+	var eye_color := Color("#25313d")
+	_add_npc_pixel_detail(pos + Vector2(1, 0), Vector2(8, 2), hair_color)
+	_add_npc_pixel_detail(pos + Vector2(2, 2), Vector2(6, 3), skin_color)
+	_add_npc_pixel_detail(pos + Vector2(1, 1), Vector2(1, 3), hair_color)
+	_add_npc_pixel_detail(pos + Vector2(8, 1), Vector2(1, 3), hair_color)
+	_add_npc_pixel_detail(pos + Vector2(3, 3), Vector2(1, 1), eye_color)
+	_add_npc_pixel_detail(pos + Vector2(6, 3), Vector2(1, 1), eye_color)
+	_add_npc_pixel_detail(pos + Vector2(4, 4), Vector2(2, 1), Color("#a45d62"))
+	_add_npc_pixel_detail(pos + Vector2(0, 5), Vector2(2, 4), color.darkened(0.16))
+	_add_npc_pixel_detail(pos + Vector2(8, 5), Vector2(2, 4), color.darkened(0.16))
+	_add_npc_pixel_detail(pos + Vector2(3, 5), Vector2(4, 1), color.lightened(0.24))
+	_add_npc_pixel_detail(pos + Vector2(1, 9), Vector2(8, 1), Color("#e7c875"))
+	_add_npc_pixel_detail(pos + Vector2(2, 10), Vector2(2, 2), pants_color)
+	_add_npc_pixel_detail(pos + Vector2(6, 10), Vector2(2, 2), pants_color)
+	_add_npc_pixel_detail(pos + Vector2(1, 12), Vector2(3, 1), hair_color)
+	_add_npc_pixel_detail(pos + Vector2(6, 12), Vector2(3, 1), hair_color)
 	_label_world(title, pos + Vector2(-11, -12), 6, Color("#fff4d7"))
 	world_npcs.append({"id": id, "title": title, "position": pos})
+
+func _add_npc_pixel_detail(pos: Vector2, size: Vector2, color: Color) -> void:
+	var detail := ColorRect.new()
+	detail.color = color
+	detail.position = pos
+	detail.size = size
+	detail.z_index = 8
+	detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	world_parent.add_child(detail)
 
 func _add_world_rival(profile: Dictionary) -> void:
 	var rival_name := str(profile["name"])
