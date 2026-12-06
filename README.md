@@ -1,7 +1,3 @@
-# PoketGame
-
-# PoketGame
-
 ![Portada oficial: Laboratorio DC con Adrián, Ailen y Ángel](docs/img/portada.jpg)
 
 Aventura de exploración y combate desarrollada con **Godot 4.7.2**. Elige a Adrián, Ángel o Ailen, recorre diez mundos conectados, encuentra criaturas, enfrenta rivales visibles y combate en arenas en tiempo real.
