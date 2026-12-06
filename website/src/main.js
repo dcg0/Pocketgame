@@ -4,6 +4,10 @@ const base = import.meta.env.BASE_URL;
 
 const apkUrl = 'https://github.com/dcg0/Pocketgame/releases/download/v1.2.2/PoketGame-1.2.2.apk';
 const labUrl = 'https://dcg0.github.io/El-laboratorio/';
+const initialStoryGallery = Array.from({ length: 9 }, (_, index) => {
+  const number = index + 3;
+  return `<figure><img src="${base}story-sequence/${number}.jpg" alt="Imagen ${number} del archivo de Mew y Mewtwo" loading="lazy" decoding="async" /><figcaption>ARCHIVO ${String(number).padStart(2, '0')} / SECUENCIA</figcaption></figure>`;
+}).join('');
 
 document.querySelector('#root').innerHTML = `
   <div class="site-shell">
@@ -75,10 +79,7 @@ document.querySelector('#root').innerHTML = `
             <button class="initial-story-button" id="initial-story-button" type="button" aria-controls="initial-story-status" aria-describedby="initial-story-status"><span aria-hidden="true">📖</span> LA HISTORIA INICIAL</button>
             <p class="initial-story-status" id="initial-story-status" role="status" aria-live="polite">Narración femenina · historia y claves listas para reproducir</p>
           </article>
-          <div class="initial-story-images" aria-label="Imágenes de la secuencia archivada del laboratorio">
-            <figure><img src="${base}story-sequence/3.jpg" alt="Mew y Mewtwo durante la fuga del laboratorio" /><figcaption>ARCHIVO 03 / LIBERACIÓN</figcaption></figure>
-            <figure><img src="${base}story-sequence/7.jpg" alt="La señal de Mewtwo atraviesa el laboratorio" /><figcaption>ARCHIVO 07 / LA SEÑAL</figcaption></figure>
-          </div>
+          <div class="initial-story-images" aria-label="Galería completa de imágenes de la secuencia archivada del laboratorio">${initialStoryGallery}</div>
         </div>
       </section>
 
