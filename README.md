@@ -1,109 +1,152 @@
-##Pocketgame🔴🟢
-## Vistas previas
+# PocketGame
 
-**Exploración del mapa**
+![Portada de PocketGame](./website/public/game-assets/cover.png)
 
-![Captura del mapa de PoketGame](previews/remaster-mapa-nuevo.png)
+## DC Laboratory
 
-**Combate en la arena**
+**PocketGame** es una aventura de exploración y combate desarrollada con Godot. Todo comienza en el laboratorio DC: dos poderosos Pokémon escapan de las instalaciones y una señal desconocida activa una misión urgente.
 
-![Captura de la arena de acción de PoketGame](previews/remaster-arena.png)
+El tío DC elige a tres jóvenes —**Adrián, Ángel y Alien Alien**— para seguir el rastro de las criaturas, recorrer nuevos territorios y descubrir qué se esconde detrás de la fuga.
 
+> **Dos poderosos Pokémon escapan del laboratorio. Tres jóvenes son elegidos por su tío DC para esta aventura: PocketGame.**
 
-![Portada oficial: Laboratorio DC con Adrián, Ailen y Ángel](docs/img/portada.png)
+## Historia
 
-Aventura de exploración y combate desarrollada con **Godot 4.7.2**. Elige a Adrián, Ángel o Ailen, recorre diez mundos conectados, encuentra criaturas, enfrenta rivales visibles y combate en arenas en tiempo real.
+La aventura comienza en el **DC Laboratory**, un centro de investigación lleno de cápsulas, monitores y experimentos. Después de la fuga, el laboratorio queda alterado y aparecen señales en distintas arenas de combate.
 
-PoketGame es el nombre del juego; el Profesor DC permanece como personaje de la historia.
+Adrián, Ángel y Alien Alien reciben una misión del tío DC:
+
+1. Seguir las señales de las criaturas escapadas.
+2. Explorar rutas, pueblos, bosques, cuevas y arenas.
+3. Formar un equipo de criaturas.
+4. Enfrentar rivales y descubrir la verdad del laboratorio.
+
+## Personajes principales
+
+| Personaje | Rol en la aventura | Imagen |
+| --- | --- | --- |
+| **Adrián** | Explorador y estratega del equipo. | [`adrian_portrait.png`](./assets/graphics/characters/adrian_portrait.png) |
+| **Ángel** | Aventurero joven con una conexión especial con las criaturas. | [`angel_portrait.png`](./assets/graphics/characters/angel_portrait.png) |
+| **Alien Alien** | Investigadora y exploradora de las señales del laboratorio. | [`alien_portrait.png`](./assets/graphics/characters/alien_portrait.png) |
 
 ## Laboratorio DC
 
-![Laboratorio DC](docs/img/laboratorio-dc.jpg)
+![Laboratorio DC](./website/public/laboratorio-dc.png)
 
-## Mundo
+El laboratorio es el punto de partida de la historia. También puedes consultar el video utilizado en la página promocional:
 
-Cada zona tiene su hierba alta, sus criaturas y sus especiales escondidos, y todas las salidas funcionan en los dos sentidos.
+[Ver o descargar `laboratorio.mp4`](./website/public/game-assets/laboratorio.mp4)
 
-![Mapa del pueblo inicial](docs/img/mapa-pueblo.jpg)
+## Exploración y arenas
 
-## Sitio web
+PocketGame combina exploración, captura, equipo de criaturas y combates en arenas. Cada zona tiene su propio ambiente, enemigos y secretos.
 
-![Sitio web de PoketGame](docs/img/sitio-web.jpg)
-Aventura de exploración y combate desarrollada con Godot 4.7.2. Elige a Adrián, Ángel o Ailen, recorre diez mundos conectados, encuentra criaturas, enfrenta rivales visibles y combate en arenas en tiempo real. **PoketGame** es el nombre del juego; el Profesor DC permanece como personaje de la historia.
+### Mapa y exploración
 
-## Contenido
+![Arena 1 de PocketGame](./website/public/game-assets/arena1.png)
 
-- **122 fichas en el catálogo:** 94 entradas numeradas y 28 Pokémon con nombre. Incluye a Llampi, Florita, Burbuja, Pikachu, Mew y Mewtwo. Las ilustraciones personalizadas de Llampi, Florita, Burbuja, Mew y Mewtwo están integradas; Mew se asocia con Ailen y Mewtwo con Adrián.
-- **Diez mundos y diez rivales visibles, uno por mundo:** un rival pixelado por zona, con perfil Pokémon propio. El género alterna mujer/hombre entre mundos.
+![Arena 2 de PocketGame](./website/public/game-assets/arena2.png)
 
-| Mundo | Rival | Género |
-| --- | --- | --- |
-| Pueblo Raíz | Lía | Mujer |
-| Ruta 1 | Bruno | Hombre |
-| Bosque Verde | Mara | Mujer |
-| Claro del Bosque | Leo | Hombre |
-| Arroyo Claro | Nerea | Mujer |
-| Puente Viejo | Tomás | Hombre |
-| Ruinas Grises | Dalia | Mujer |
-| Ladera Roca | Raúl | Hombre |
-| Cueva Roca | Selene | Mujer |
-| Cima del Cielo | Iván | Hombre |
+### Batallas
 
-La aventura incluye mapa, misiones, equipo de hasta seis criaturas, tienda, Centro de Criaturas, captura y Pokédex, progreso guardado y enfrentamiento contra el Equipo Sombra. El prólogo de Adrián conserva su historia; Ailen y Ángel comparten un prólogo ilustrado con narración de voz opcional.
+![Batalla 1 — arena de fuego y agua](./website/public/game-assets/arena3.jpg)
 
-## Combate y controles
+![Batalla 2 — arena nocturna](./website/public/game-assets/arena4.jpg)
+
+Las mismas imágenes también están disponibles como assets del juego en:
+
+- [`assets/graphics/arenas/arena1.png`](./assets/graphics/arenas/arena1.png)
+- [`assets/graphics/arenas/arena2.png`](./assets/graphics/arenas/arena2.png)
+- [`assets/graphics/arenas/arena3.jpg`](./assets/graphics/arenas/arena3.jpg)
+- [`assets/graphics/arenas/arena4.jpg`](./assets/graphics/arenas/arena4.jpg)
+
+## Contenido del juego
+
+- Diez mundos conectados para explorar.
+- Pueblos, rutas, bosques, cuevas, ruinas y arenas.
+- Criaturas salvajes y rivales visibles en el mapa.
+- Equipo de hasta seis criaturas.
+- Captura, Pokédex, tienda y Centro de Criaturas.
+- Combates en tiempo real dentro de la arena.
+- Misiones y progreso guardado localmente.
+- Equipo Sombra como amenaza principal.
+- Prólogos ilustrados para los personajes.
+- Música de exploración, música de arena y efectos de sonido.
+- Compatibilidad con teclado, mando y controles táctiles.
+
+## Controles
 
 | Acción | Teclado / mando | Pantalla táctil |
 | --- | --- | --- |
-| Moverse por el mapa y esquivar en la arena | Flechas, WASD o mando | D-pad de cuatro direcciones |
-| Proyectil corto / medio / largo | `1` / `2` / `3` | Tres botones de ataque con color y alcance |
-| Hablar, recoger o interactuar en el mapa | `E` o `Enter` | **Interactuar** |
-| Abrir mochila / Pokédex / equipo / pausa | `I` / `P` / `Tab` / `Esc` | **Bolsa**, **Dex** y botones visibles |
+| Moverse y esquivar | Flechas, WASD o mando | D-pad |
+| Ataque corto, medio o largo | `1`, `2`, `3` | Botones de ataque |
+| Hablar o interactuar | `E` o `Enter` | **Interactuar** |
+| Mochila / Pokédex / equipo / pausa | `I` / `P` / `Tab` / `Esc` | **Bolsa**, **Dex** y botones visibles |
 
-Las criaturas aparecen pequeñas en la arena. Los proyectiles toman el color de su tipo y causan menos daño para que haya tiempo de esquivar. Tras vencer una criatura salvaje, puedes usar una Pokébola para sumarla al equipo: se registra y muestra en la Pokédex. Si no quedan Pokébolas o no hay espacio, puedes dejarla ir.
+## Descarga
 
-En el viewport de 320×180, los controles táctiles quedan en la franja inferior, fuera del campo de juego: D-pad de 24×31 px en el mapa y 28×31 px en la arena; ataques de 72×32 px. Las posiciones y solapamientos se revisaron para una pantalla móvil.
+La página promocional mantiene el botón de descarga directa del APK:
 
-Hay dos pistas musicales en bucle —exploración y arena— y efectos de sonido para confirmar, impactar y capturar. La voz del prólogo es opcional.
+- [Descargar PoketGame-1.2.2.apk](https://release-assets.githubusercontent.com/github-production-release-asset/1478412750/f80450f1-8304-4e51-8b4c-a93800cc2879?sp=r&sv=2018-11-09&sr=b&spr=https&se=2026-12-06T03%3A36%3A23Z&rscd=attachment%3B+filename%3DPoketGame-1.2.2.apk&rsct=application%2Fvnd.android.package-archive&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2026-12-06T02%3A35%3A26Z&ske=2026-12-06T03%3A36%3A23Z&sks=b&skv=2018-11-09&sig=NDDKQ8sLmywc5%2BIVluFsb55AvYsJXO9Iy%2FRRz18wnUY%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5NjUyNjMyNiwibmJmIjoxNzk2NTI0NTI2LCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.8yWNDi6UGibCIOEchjWKLKLsya7TUv9M0dKW0Y6joMc&response-content-disposition=attachment%3B%20filename%3DPoketGame-1.2.2.apk&response-content-type=application%2Fvnd.android.package-archive)
+- [Archivo `PoketGame-1.2.2.zip` en Drive](https://drive.google.com/file/d/1VTZhOpVNTCzGJT-J5zAWqP1eG_EteaL4/view)
 
-## Desbloqueos y guardado
+> El enlace del APK es firmado y puede caducar. Para una distribución permanente, conviene publicar el APK desde GitHub Releases.
 
-Para obtener a Pikachu, vuelve a Pueblo Raíz, habla con el Profesor e introduce el código entregado por el usuario. Si tu equipo está lleno, podrás elegir qué criatura reemplazar. El progreso se guarda localmente.
+## Página web
 
-Tras ganar 20 batallas, puedes volver con el Profesor e intentar desbloquear a Mew y Mewtwo. El juego no revela ni sugiere la clave en sus textos; un intento incorrecto no bloquea nuevos intentos. Si el equipo está lleno, podrás elegir a quién sustituir. Esos dos Pokémon no aparecen en los santuarios postgame, de modo que solo se obtienen mediante la condición del Profesor.
+La página promocional se encuentra en [`website/`](./website/). Incluye:
 
-## Ejecutar y probar
+- Portada PocketGame con subtítulo **DC Laboratory**.
+- Logo vectorial tipo pokébola en [`pokeball-mark.svg`](./website/public/pokeball-mark.svg).
+- Imagen de portada en [`cover.png`](./website/public/game-assets/cover.png).
+- Imagen del laboratorio en [`laboratorio-dc.png`](./website/public/laboratorio-dc.png).
+- Video del laboratorio en [`laboratorio.mp4`](./website/public/game-assets/laboratorio.mp4).
+- Escenas de exploración [`arena1.png`](./website/public/game-assets/arena1.png) y [`arena2.png`](./website/public/game-assets/arena2.png).
+- Escenas de batalla [`arena3.jpg`](./website/public/game-assets/arena3.jpg) y [`arena4.jpg`](./website/public/game-assets/arena4.jpg).
 
-Abre `project.godot` con Godot 4.7.2 o posterior y ejecuta la escena principal. El proyecto incluye ilustraciones, fondos, retratos, arenas, música, efectos, voz y hojas de sprites en `assets/`. El archivo de guardado usa el directorio local de usuario de Godot.
+### Ejecutar la página localmente
 
-Antes de exportar, ejecuta la prueba de humo y las pruebas de combate/captura. La guía de [compilación Android](ANDROID_BUILD.md) describe la configuración requerida; el repositorio incluye el preset Android y un script de compilación reproducible.
-# PoketGame
+```bash
+cd website
+pnpm install --frozen-lockfile
+pnpm dev
+```
 
-![Portada oficial: Laboratorio DC con Adrián, Ailen y Ángel](docs/img/portada.jpg)
+### Crear el build de producción
 
-Aventura de exploración y combate desarrollada con **Godot 4.7.2**. Elige a Adrián, Ángel o Ailen, recorre diez mundos conectados, encuentra criaturas, enfrenta rivales visibles y combate en arenas en tiempo real.
+```bash
+cd website
+pnpm install --frozen-lockfile
+pnpm build
+```
 
-PoketGame es el nombre del juego; el Profesor DC permanece como personaje de la historia.
+El workflow [`deploy-pages.yml`](./.github/workflows/deploy-pages.yml) construye `website/` y publica `website/dist` mediante GitHub Pages cuando se actualiza la rama `main`.
 
-## Laboratorio DC
+## Ejecutar el juego Godot
 
-![Laboratorio DC](docs/img/laboratorio-dc.png)
+Abre `project.godot` con **Godot 4.7.2** o posterior y ejecuta la escena principal. El proyecto incluye ilustraciones, fondos, retratos, arenas, música, efectos, voz y hojas de sprites en `assets/`.
 
-## Mundo
+Para exportar a Android, consulta [`ANDROID_BUILD.md`](./ANDROID_BUILD.md). El repositorio incluye el preset Android y los archivos necesarios para preparar el build.
 
-Cada zona tiene su hierba alta, sus criaturas y sus especiales escondidos, y todas las salidas funcionan en los dos sentidos.
+## Estructura principal
 
-![Mapa del pueblo inicial](docs/img/mapa-pueblo.jpg)
+```text
+Pocketgame/
+├── assets/                 # Arte, personajes, criaturas, arenas, música y efectos
+├── website/                # Página promocional PocketGame
+│   ├── public/game-assets/ # Imágenes y video usados por la web
+│   ├── src/                # Código y estilos de la landing page
+│   └── vite.config.js      # Base /Pocketgame/ para GitHub Pages
+├── .github/workflows/      # Despliegue automático de la web
+├── project.godot           # Proyecto Godot
+├── ANDROID_BUILD.md        # Guía de compilación Android
+└── README.md               # Esta documentación
+```
 
-## Sitio web
+## Créditos
 
-![Sitio web de PoketGame](docs/img/sitio-web.jpg)
-## Vistas previas
+Proyecto y laboratorio: **DC Laboratory**.
 
-**Exploración del mapa**
+Repositorio: [github.com/dcg0/Pocketgame](https://github.com/dcg0/Pocketgame)
 
-![Captura del mapa de PoketGame](previews/remaster-mapa-nuevo.png)
-
-**Combate en la arena**
-
-![Captura de la arena de acción de PoketGame](previews/remaster-arena.png)
+Laboratorio: [dcg0.github.io/El-laboratorio](https://dcg0.github.io/El-laboratorio/)
