@@ -43,15 +43,15 @@ document.querySelector('#root').innerHTML = `
         <div class="section-kicker">01 / LA SEÑAL</div>
         <div class="story-grid">
           <div><h2>Todo empieza<br /><span>en el laboratorio DC.</span></h2></div>
-          <div class="story-copy"><p>Una señal desconocida atraviesa los monitores y tiñe de azul los pasillos del laboratorio. El aire huele a metal caliente, las cápsulas vibran bajo la luz roja de emergencia y, en el corazón del complejo, tres jóvenes reciben su primera criatura y el mapa de una región que nadie ha explorado.</p><p>Su misión es cruzar cañones de cristal, senderos cubiertos de niebla y arenas donde el suelo parece guardar memoria. Cada paisaje cambia la estrategia: el viento anuncia el peligro, las luces revelan rutas ocultas y una batalla puede despertar una nueva forma de vida.</p><a class="text-link" href="#equipo">conoce al equipo <span>↓</span></a></div>
+          <div class="story-copy"><p>Una señal desconocida atraviesa los monitores y tiñe de azul los pasillos del laboratorio. El aire huele a metal caliente, las cápsulas vibran bajo la luz roja de emergencia y, en el corazón del complejo, tres jóvenes reciben su primera criatura y el mapa de una región que nadie ha explorado. No han llegado por casualidad: su tío DC los reunió porque cada uno puede escuchar una parte distinta de la señal.</p><p>Su misión es cruzar cañones de cristal, senderos cubiertos de niebla y arenas donde el suelo parece guardar memoria. Mientras siguen el rastro de Mew y Mewtwo, deberán decidir cuándo avanzar, cuándo confiar y qué están dispuestos a arriesgar para descubrir por qué el laboratorio los eligió.</p><a class="text-link" href="#equipo">conoce al equipo <span>↓</span></a></div>
         </div>
       </section>
 
       <section class="archive-story section-frame" id="historia-profesor">
         <div class="section-kicker">02 / ARCHIVO PERDIDO DEL LABORATORIO</div>
-        <div class="archive-story-heading"><div><h2>La fuga de<br /><span>Mew y Mewtwo.</span></h2></div><p>El profesor DC abrió el archivo sellado: una secuencia de imágenes, señales y recuerdos sobre la noche en que las luces del laboratorio se apagaron y el mundo exterior escuchó su primer rugido.</p></div>
+        <div class="archive-story-heading"><div><h2>La fuga de<br /><span>Mew y Mewtwo.</span></h2></div><p>El profesor DC abrió el archivo sellado: una secuencia de imágenes, señales y recuerdos sobre la noche en que las luces del laboratorio se apagaron y el mundo exterior escuchó su primer rugido. Cada registro guarda también la decisión que tomó antes de abrir la cámara.</p></div>
         <div class="archive-story-panel">
-          <div class="archive-story-copy"><p>El profesor observa a Mew y Mewtwo dentro de la cámara de contención. El vidrio se empaña, las alarmas laten como un pulso y una señal desconocida activa el experimento mientras la energía comienza a desbordarse.</p><p>Reproduce el archivo completo para seguir el rastro de la fuga: cada imagen conserva un fragmento de aquella noche, desde el silencio de la cámara hasta la primera huella dejada fuera del laboratorio.</p><button class="archive-play-button" id="archive-play-button" type="button"><span>▶</span> REPRODUCIR HISTORIA COMPLETA</button><p class="archive-status" id="archive-status" aria-live="polite">Archivo eneseorden.zip · 01 → 11</p></div>
+          <div class="archive-story-copy"><p>El profesor observa a Mew y Mewtwo dentro de la cámara de contención. El vidrio se empaña, las alarmas laten como un pulso y una señal desconocida activa el experimento mientras la energía comienza a desbordarse. Por un instante, el profesor duda entre cerrar el protocolo o escuchar a las dos criaturas que responden desde la oscuridad.</p><p>Reproduce el archivo completo para seguir el rastro de la fuga: cada imagen conserva un fragmento de aquella noche, desde el silencio de la cámara hasta la primera huella dejada fuera del laboratorio. Lo que parece una escapatoria podría ser una llamada, y los tres jóvenes deberán descubrir quién la envió.</p><button class="archive-play-button" id="archive-play-button" type="button"><span>▶</span> REPRODUCIR HISTORIA COMPLETA</button><p class="archive-status" id="archive-status" aria-live="polite">Archivo eneseorden.zip · 01 → 11</p></div>
           <div class="archive-viewer" id="archive-viewer" aria-live="polite"><img src="${base}story-sequence/1.png" alt="Profesor frente a la cámara del laboratorio DC" /><span>ARCHIVO 01 / EL PROFESOR</span></div>
         </div>
         <audio id="archive-audio" preload="metadata" src="${base}audio/historia-profesor-mew-mewtwo.wav"></audio>
@@ -79,7 +79,7 @@ document.querySelector('#root').innerHTML = `
       </section>
 
       <section class="final-cta section-frame">
-        <p class="eyebrow">POCKETGAME // OPEN BETA SIGNAL</p><h2>Tu primera<br /><em>criatura te espera.</em></h2><p>Descarga el APK, cruza la puerta del laboratorio y escribe tu propia ruta en la arena.</p><a class="download-btn neon-button" href="${apkUrl}" download="PoketGame-1.2.2.apk"><span>↓</span> DESCARGAR POCKETGAME</a>
+        <p class="eyebrow">POCKETGAME // OPEN BETA SIGNAL</p><h2>Tu primera<br /><em>criatura te espera.</em></h2><p>Descarga el APK, cruza la puerta del laboratorio y escribe tu propia ruta en la arena. La señal ya despertó; ahora la historia necesita tus decisiones.</p><a class="download-btn neon-button" href="${apkUrl}" download="PoketGame-1.2.2.apk"><span>↓</span> DESCARGAR POCKETGAME</a>
       </section>
     </main>
 
