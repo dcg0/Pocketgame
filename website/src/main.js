@@ -33,7 +33,6 @@ document.querySelector('#root').innerHTML = `
           <p class="site-subtitle">DC Laboratory</p>
           <p class="hero-lead">Dos poderosos Pokémon escapan del laboratorio. Tres jóvenes son elegidos por su tío DC para esta aventura: PocketGame.</p>
           <div class="hero-actions">
-            <a class="download-btn neon-button" href="${apkUrl}" download="PoketGame-1.2.2.apk"><span>↓</span> DESCARGAR APK <small>v1.2.2 · ANDROID</small></a>
             <a class="lab-btn neon-button" href="${labUrl}" target="_blank" rel="noopener noreferrer" aria-label="Abrir Laboratorio DC en una pestaña nueva">LABORATORIO DC <span aria-hidden="true">↗</span></a>
           </div>
           <div class="terminal-readout"><span>root@pocketgame:~$</span> launch adventure --arena<br /><b>✓ enlace establecido · tu partida comienza aquí</b></div>
@@ -58,9 +57,9 @@ document.querySelector('#root').innerHTML = `
         <div class="archive-story-heading"><div><h2>Mewtwo y el<br /><span>Profesor DC.</span></h2></div><p>Video, voz femenina e imágenes en orden. La historia se cuenta en movimiento.</p></div>
         <div class="narration-stage">
           <div class="archive-viewer" id="archive-viewer" role="region" aria-label="Video e imágenes de la historia de Mewtwo y el Profesor DC" aria-live="polite"><video controls muted playsinline preload="metadata" poster="${base}story-sequence/1.png" aria-label="Video de Mewtwo y el Profesor DC"><source src="${base}story-sequence/2.mp4" type="video/mp4" /></video><span>ARCHIVO 02 / MEWTWO</span></div>
-          <div class="narration-controls"><button class="archive-play-button" id="archive-play-button" type="button" aria-label="Reproducir video y narración completa del profesor, Mew y Mewtwo" aria-controls="archive-viewer" aria-describedby="archive-status"><span aria-hidden="true">▶</span> HISTORIA 2 · VER Y ESCUCHAR</button><p class="archive-status" id="archive-status" role="status" aria-live="polite">Video 02 → imágenes 03–11 → narración</p></div>
+          <div class="narration-controls"><button class="archive-play-button" id="archive-play-button" type="button" aria-label="Reproducir video y narración completa del profesor, Mew y Mewtwo" aria-controls="archive-viewer" aria-describedby="archive-status"><span aria-hidden="true">▶</span> REPRODUCIR HISTORIA</button><p class="archive-status" id="archive-status" role="status" aria-live="polite">Video 02 → imágenes 03–11 → narración</p></div>
         </div>
-        <audio id="archive-audio" preload="metadata" aria-label="Narración femenina de la historia del profesor, Mew y Mewtwo" src="${base}audio/historia-profesor-mew-mewtwo.wav"></audio>
+        <audio id="archive-audio" preload="metadata" aria-label="Narración femenina de la historia del profesor, Mew y Mewtwo" src="${base}audio/historia-profesor-mew-mewtwo-final.wav"></audio>
       </section>
 
       <section class="initial-story section-frame" id="historia-inicial" aria-labelledby="initial-story-title">
@@ -73,7 +72,6 @@ document.querySelector('#root').innerHTML = `
             <button class="initial-story-button" id="initial-story-button" type="button" aria-controls="initial-story-status" aria-describedby="initial-story-status"><span aria-hidden="true">📖</span> ESCUCHAR HISTORIA Y CLAVES</button>
             <p class="initial-story-status" id="initial-story-status" role="status" aria-live="polite">Narración femenina lista · las imágenes acompañan el relato</p>
           </article>
-          <div class="initial-story-images" aria-label="Galería de imágenes de la historia inicial">${initialStoryGallery}</div>
         </div>
       </section>
 
@@ -94,7 +92,7 @@ document.querySelector('#root').innerHTML = `
       </section>
 
       <section class="final-cta section-frame">
-        <p class="eyebrow">POCKETGAME // OPEN BETA SIGNAL</p><h2>Tu primera<br /><em>criatura te espera.</em></h2><p>Descarga el APK, cruza la puerta del laboratorio y escribe tu propia ruta en la arena. La señal ya despertó; ahora la historia necesita tus decisiones.</p><a class="download-btn neon-button" href="${apkUrl}" download="PoketGame-1.2.2.apk"><span>↓</span> DESCARGAR JUEGO ANDROID</a>
+        <p class="eyebrow">POCKETGAME // OPEN BETA SIGNAL</p><h2>Tu primera<br /><em>criatura te espera.</em></h2><p>Descarga el APK, cruza la puerta del laboratorio y escribe tu propia ruta en la arena. La señal ya despertó; ahora la historia necesita tus decisiones.</p><a class="download-btn neon-button" href="${apkUrl}" download="PoketGame-1.2.2.apk"><span>↓</span> DESCARGAR JUEGO ANDROID</a><img class="download-mark" src="${base}game-assets/pocketgame-download-mark.png" alt="Pokébola azul y roja de PocketGame" />
       </section>
     </main>
 
@@ -208,7 +206,8 @@ function startArchiveNarration() {
   renderArchiveMedia(archiveIndex);
   archiveStatus.textContent = 'Imagen 03 · narración femenina iniciada';
   const imageCount = archiveMedia.length - 2;
-  const imageInterval = archiveAudio?.duration > 0 ? (archiveAudio.duration * 1000) / imageCount : 5600;
+  const remainingNarration = archiveAudio?.duration > 0 ? Math.max(1000, (archiveAudio.duration - archiveAudio.currentTime) * 1000) : 50400;
+  const imageInterval = remainingNarration / imageCount;
   archiveTimer = window.setInterval(() => {
     archiveIndex += 1;
     if (archiveIndex >= archiveMedia.length) {
@@ -217,9 +216,6 @@ function startArchiveNarration() {
     }
     renderArchiveMedia(archiveIndex);
   }, imageInterval);
-  archiveAudio?.play().catch(() => {
-    archiveStatus.textContent = 'Imagen 03 · pulsa otra vez para permitir el audio';
-  });
 }
 
 function playArchiveVideoThenNarration() {
@@ -241,7 +237,12 @@ archiveButton?.addEventListener('click', () => {
   if (archiveAudio) archiveAudio.currentTime = 0;
   archiveIndex = 0;
   renderArchiveMedia(archiveIndex);
-  archiveStatus.textContent = 'Imagen 01 · preparando video 02';
+  archiveStatus.textContent = 'Imagen 01 · narración activada · preparando video 02';
+  archiveAudio?.play().then(() => {
+    archiveStatus.textContent = 'Narración activa · video 02 en preparación';
+  }).catch(() => {
+    archiveStatus.textContent = 'Pulsa otra vez para permitir la narración';
+  });
   window.setTimeout(playArchiveVideoThenNarration, 3600);
 });
 
