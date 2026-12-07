@@ -129,3 +129,14 @@ body{font-size:17px}
 .site-nav{display:flex;align-items:center;gap:4px;margin-left:auto;white-space:nowrap}.site-nav a{display:inline-flex;align-items:center;min-block-size:44px;padding:8px 9px;color:#aab7d6;text-decoration:none;font:11px 'DM Mono',monospace;letter-spacing:.06em;transition:color .2s ease,background .2s ease}.site-nav a:hover,.site-nav a:focus-visible{color:var(--lime);background:rgba(47,107,255,.12)}
 @media(max-width:1050px){.site-nav{gap:0}.site-nav a{padding-inline:6px;font-size:10px}}
 @media(max-width:850px){.site-nav{order:4;width:100%;margin-left:0;overflow-x:auto;border-top:1px solid rgba(39,55,97,.55);padding-top:5px}.site-nav a{flex:0 0 auto}.lab-mini{order:2}.system-state{order:3}}
+
+
+/* CIERRE PC — evitar que la imagen del laboratorio se estire con el panel de video */
+@media(min-width:851px){
+  .lab-intro{align-items:start}
+  .lab-intro-image{height:420px;min-height:0}
+  .lab-intro-image img{min-height:0}
+  .lab-intro-video{min-height:420px}
+  .hero{align-items:start;padding-top:92px}
+  .hero-copy{padding-top:42px}
+}
