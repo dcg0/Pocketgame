@@ -1,5 +1,5 @@
 # PocketGame
-
+![Portada de PocketGam]
 ![Portada de PocketGame](./website/public/game-assets/portada.png)
 
 ## DC Laboratory
