@@ -103,3 +103,23 @@ button:focus-visible,.neon-button:focus-visible,.text-link:focus-visible,.lab-mi
 /* Ajuste final de galería: secuencia completa visible y ordenada en escritorio */
 .initial-story-images{grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
 .initial-story-images figure:nth-child(2){transform:none}
+
+
+/* CICLO 8 — CURSOR GRANDE Y PRESENTACIÓN AMPLIADA */
+@media (hover:hover) and (pointer:fine){
+  html,body,.site-shell{cursor:url('/Pocketgame/pocketgame-cursor.svg') 7 3,auto}
+  a,button,video,audio,[role="button"]{cursor:url('/Pocketgame/pocketgame-cursor.svg') 7 3,pointer}
+}
+body{font-size:17px}
+.topbar{padding-block:27px}
+.eyebrow,.section-kicker{font-size:12px}
+.hero-lead{font-size:20px;line-height:1.6}
+.story-copy,.archive-story-copy{font-size:18px;line-height:1.72}
+.character p,.cast-heading p,.battle-gallery-heading p,.initial-story-heading p{font-size:16px;line-height:1.6}
+.neon-button,.voice-button,.archive-play-button,.initial-story-button{font-size:13px}
+.neon-button{min-block-size:52px}
+.voice-button,.archive-play-button{min-block-size:52px}
+.text-link{font-size:12px}
+.image-tag,.overlay-label,.lab-intro-stamp,.archive-viewer span,.initial-story-images figcaption{font-size:11px}
+@media(max-width:850px){.topbar{padding-block:22px}.hero-lead{font-size:18px}.story-copy,.archive-story-copy{font-size:17px}}
+@media(max-width:520px){body{font-size:16px}.hero-lead{font-size:17px}.story-copy,.archive-story-copy{font-size:16px}.neon-button,.voice-button,.archive-play-button,.initial-story-button{min-block-size:54px;font-size:12px}}
