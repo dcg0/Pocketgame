@@ -1,6 +1,6 @@
 # PocketGame — Laboratorio DC
 
-![Portada de PocketGame](Portada%20de%20PocketGa.png)
+![Portada de PocketGame](Portada%20de%20PocketGam.png)
 ![Portada de PocketGame](./website/public/game-assets/portada.png)
 
 ## DC Laboratory
