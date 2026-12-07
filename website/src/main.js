@@ -96,7 +96,7 @@ document.querySelector('#root').innerHTML = `
       </section>
     </main>
 
-    <footer><span>POCKETGAME / DC LABORATORY</span><span>APK ANDROID · v1.2.2</span><a href="https://github.com/dcg0/Pocketgame" target="_blank" rel="noopener noreferrer">IR AL REPOSITORIO ↗</a><a href="${labUrl}" target="_blank" rel="noopener noreferrer">IR AL LABORATORIO DC ↗</a></footer>
+    <footer><span>POCKETGAME / DC LABORATORY</span><span>APK ANDROID · v1.2.2</span><a href="https://github.com/dcg0/Pocketgame" target="_blank" rel="noopener noreferrer">IR AL REPOSITORIO ↗</a><a href="${labUrl}" target="_blank" rel="noopener noreferrer">IR AL LABORATORIO DC ↗</a><a class="qr-download" href="${base}game-assets/pocketgame-qr-link.png" download="PocketGame-QR.png" aria-label="Descargar código QR de PocketGame"><img src="${base}game-assets/pocketgame-qr-link.png" alt="Código QR descargable para abrir PocketGame" /><span>DESCARGAR QR</span></a></footer>
   </div>
 `;
 

@@ -199,3 +199,10 @@ footer a{border:1px solid #ff7a18;padding:8px 10px;text-decoration:none}
 .download-image-link img{display:block;width:100%;height:auto}
 .download-image-link:focus-visible{outline:3px solid #fff;outline-offset:5px}
 @media(max-width:520px){.download-image-link{width:100%;margin-top:22px}}
+
+/* QR final: al tocar la tarjeta se descarga la imagen con el enlace integrado */
+.qr-download{display:flex;align-items:center;gap:10px!important;border-color:#ffd43b!important;color:#fff!important;background:#101a3a!important;animation:none!important}
+.qr-download img{display:block;width:58px;height:58px;object-fit:cover;background:#fff;border:2px solid #fff}
+.qr-download span{font-weight:700;white-space:nowrap}
+.qr-download:hover{border-color:#fff!important;box-shadow:0 0 18px #ffd43b88}
+@media(max-width:520px){.qr-download{margin-top:14px}.qr-download img{width:72px;height:72px}}
