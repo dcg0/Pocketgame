@@ -16,6 +16,7 @@ document.querySelector('#root').innerHTML = `
     <header class="topbar" aria-label="Barra superior de PocketGame">
       <a class="wordmark" href="#inicio" aria-label="PocketGame inicio"><img class="logo-mark" src="${base}pokeball-mark.svg" alt="" /> POCKET<span>GAME</span></a>
       <div class="system-state" role="status"><span class="pulse-dot" aria-hidden="true"></span> SISTEMA ACTIVO / 2026</div>
+      <nav class="site-nav" aria-label="Navegación de PocketGame"><a href="#historia-profesor">HISTORIA</a><a href="#historia-inicial">ARCHIVO</a><a href="#equipo">EQUIPO</a><a href="#batallas">BATALLAS</a></nav>
       <a class="lab-mini" href="${labUrl}" target="_blank" rel="noopener noreferrer" aria-label="Abrir Laboratorio DC en una pestaña nueva">LABORATORIO DC ↗</a>
     </header>
 
@@ -84,7 +85,7 @@ document.querySelector('#root').innerHTML = `
       </section>
 
       <section class="cast section-frame" id="equipo">
-        <div class="section-kicker">02 / UN EQUIPO, TRES RUTAS</div>
+        <div class="section-kicker">04 / UN EQUIPO, TRES RUTAS</div>
         <div class="cast-heading"><h2>Elige tu<br /><span>frecuencia.</span></h2><p>Cada personaje aporta una forma distinta de leer el mundo. Juntos, son la señal completa: tres miradas, tres ritmos y una misma promesa de aventura.</p></div>
         <div class="character-list">
           <article class="character"><span class="char-number">01</span><div><h3>Adrián / Orbital</h3><p>Observador y sereno, ajusta sus guantes antes de cada desafío y estudia el terreno como si fuera un mapa vivo. Habla poco, pero cuando señala un atajo, el equipo sabe que ha encontrado una ventaja.</p></div><span class="char-code">VCTR</span></article>
@@ -98,8 +99,8 @@ document.querySelector('#root').innerHTML = `
         <div class="visual-panel battle"><img src="${base}game-assets/arena2.png" alt="Adrián, Ángel y Alien Alien observan un combate en la arena" /><div class="overlay-label"><span>ARENA FEED / LIVE</span><strong>La estrategia<br />lee el terreno.</strong></div></div>
       </section>
 
-      <section class="battle-gallery section-frame">
-        <div class="section-kicker">03 / BATALLAS EN LA ARENA</div>
+      <section class="battle-gallery section-frame" id="batallas">
+        <div class="section-kicker">05 / BATALLAS EN LA ARENA</div>
         <div class="battle-gallery-heading"><h2>El combate<br /><span>continúa.</span></h2><p>Nuevas criaturas, nuevas combinaciones y una arena que nunca repite la misma batalla: el calor distorsiona el horizonte y cada sombra puede esconder una ruta.</p></div>
         <div class="battle-grid"><article class="battle-card"><img src="${base}game-assets/arena3.jpg" alt="Adrián, Ángel y Alien Alien presencian una batalla de criaturas de fuego y agua" /><div><span>ARENA / 03</span><strong>Fuego contra agua.</strong></div></article><article class="battle-card"><img src="${base}game-assets/arena4.jpg" alt="El equipo coordina un ataque de tres criaturas en la arena nocturna" /><div><span>ARENA / 04</span><strong>La noche responde.</strong></div></article></div>
       </section>
