@@ -187,14 +187,15 @@ h1{font-size:clamp(58px,8vw,104px)}
 @keyframes orangePulse{0%,100%{color:#ffb15c;border-color:#ff7a18;box-shadow:0 0 10px #ff7a1844}50%{color:#fff;border-color:#ffb347;background:#d85b0b;box-shadow:0 0 24px #ff7a18aa}}
 #voice-sequence-button{background:#19a957;color:#fff;border-color:#8affb5;animation:historyGreenPulse 2s ease-in-out infinite}
 #archive-play-button{background:#2868e8;color:#fff;border-color:#a9c8ff;animation:historyBluePulse 2.15s ease-in-out infinite}
-.final-cta .download-btn{animation:androidPulse 2s ease-in-out infinite}
+.final-cta .download-btn,.download-image-link{animation:androidPulse 2s ease-in-out infinite}
 footer a,.lab-btn,.lab-mini{animation:orangePulse 2.2s ease-in-out infinite}
 footer a{border:1px solid #ff7a18;padding:8px 10px;text-decoration:none}
 .lab-btn,.lab-mini{border-color:#ff7a18!important;color:#ffb15c!important}
 .lab-btn:hover,.lab-mini:hover{color:#fff!important}
-@media(prefers-reduced-motion:reduce){#voice-sequence-button,#archive-play-button,.final-cta .download-btn,footer a,.lab-btn,.lab-mini{animation:none}}
+@media(prefers-reduced-motion:reduce){#voice-sequence-button,#archive-play-button,.final-cta .download-btn,.download-image-link,footer a,.lab-btn,.lab-mini{animation:none}}
 
-/* Descarga única, grande y con la imagen entregada por el usuario debajo */
-.final-cta .download-btn{min-width:min(100%,430px);justify-content:center;font-size:15px;min-height:64px}
-.download-mark{display:block;width:min(190px,52vw);height:auto;margin:24px auto 0;filter:drop-shadow(0 10px 24px #2f6bff66)}
-@media(max-width:520px){.final-cta .download-btn{width:100%;font-size:13px}.download-mark{width:150px}}
+/* La imagen entregada por el usuario es el botón completo de descarga del APK */
+.download-image-link{display:block;width:min(100%,680px);margin:28px auto 0;border:2px solid #ffd43b;background:#071014;box-shadow:0 0 0 1px #19a957,0 14px 36px #0008;line-height:0;overflow:hidden}
+.download-image-link img{display:block;width:100%;height:auto}
+.download-image-link:focus-visible{outline:3px solid #fff;outline-offset:5px}
+@media(max-width:520px){.download-image-link{width:100%;margin-top:22px}}

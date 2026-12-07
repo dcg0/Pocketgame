@@ -92,7 +92,7 @@ document.querySelector('#root').innerHTML = `
       </section>
 
       <section class="final-cta section-frame">
-        <p class="eyebrow">POCKETGAME // OPEN BETA SIGNAL</p><h2>Tu primera<br /><em>criatura te espera.</em></h2><p>Descarga el APK, cruza la puerta del laboratorio y escribe tu propia ruta en la arena. La señal ya despertó; ahora la historia necesita tus decisiones.</p><a class="download-btn neon-button" href="${apkUrl}" download="PoketGame-1.2.2.apk"><span>↓</span> DESCARGAR JUEGO ANDROID</a><img class="download-mark" src="${base}game-assets/pocketgame-download-mark.png" alt="Pokébola azul y roja de PocketGame" />
+        <p class="eyebrow">POCKETGAME // OPEN BETA SIGNAL</p><h2>Tu primera<br /><em>criatura te espera.</em></h2><p>Descarga el APK, cruza la puerta del laboratorio y escribe tu propia ruta en la arena. La señal ya despertó; ahora la historia necesita tus decisiones.</p><a class="download-image-link" href="${apkUrl}" download="PoketGame-1.2.2.apk" aria-label="Descargar PoketGame 1.2.2 para Android"><img src="${base}game-assets/pocketgame-apk-download.png" alt="PocketGame Laboratorio DC: tocar para descargar el juego Android" /></a>
       </section>
     </main>
 
