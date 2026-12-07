@@ -54,55 +54,43 @@ document.querySelector('#root').innerHTML = `
       </section>
 
       <section class="archive-story section-frame" id="historia-profesor">
-        <div class="section-kicker">02 / ARCHIVO PERDIDO DEL LABORATORIO</div>
-        <div class="archive-story-heading"><div><h2>La fuga de<br /><span>Mew y Mewtwo.</span></h2></div><p>El profesor DC abrió el archivo sellado: una secuencia de imágenes, señales y recuerdos sobre la noche en que las luces del laboratorio se apagaron y el mundo exterior escuchó su primer rugido. Cada registro guarda también la decisión que tomó antes de abrir la cámara.</p></div>
-        <div class="archive-story-panel">
-          <div class="archive-story-copy"><p>El profesor observa a Mew y Mewtwo dentro de la cámara de contención. El vidrio se empaña, las alarmas laten como un pulso y una señal desconocida activa el experimento mientras la energía comienza a desbordarse. Por un instante, el profesor duda entre cerrar el protocolo o escuchar a las dos criaturas que responden desde la oscuridad.</p><p>Reproduce el archivo completo para seguir el rastro de la fuga: cada imagen conserva un fragmento de aquella noche, desde el silencio de la cámara hasta la primera huella dejada fuera del laboratorio. Lo que parece una escapatoria podría ser una llamada, y los tres jóvenes deberán descubrir quién la envió.</p><button class="archive-play-button" id="archive-play-button" type="button" aria-label="Reproducir historia completa del profesor, Mew y Mewtwo" aria-controls="archive-viewer" aria-describedby="archive-status"><span aria-hidden="true">▶</span> REPRODUCIR HISTORIA COMPLETA</button><p class="archive-status" id="archive-status" role="status" aria-live="polite">Archivo eneseorden.zip · 01 → 11</p></div>
-          <div class="archive-viewer" id="archive-viewer" role="region" aria-label="Visor de la secuencia del profesor, Mew y Mewtwo" aria-live="polite"><img src="${base}story-sequence/1.png" alt="Profesor frente a la cámara del laboratorio DC" /><span>ARCHIVO 01 / EL PROFESOR</span></div>
+        <div class="section-kicker">02 / HISTORIA TRANSMITIDA</div>
+        <div class="archive-story-heading"><div><h2>Mewtwo y el<br /><span>Profesor DC.</span></h2></div><p>Video, voz femenina e imágenes en orden. La historia se cuenta en movimiento.</p></div>
+        <div class="narration-stage">
+          <div class="archive-viewer" id="archive-viewer" role="region" aria-label="Video e imágenes de la historia de Mewtwo y el Profesor DC" aria-live="polite"><video controls muted playsinline preload="metadata" poster="${base}story-sequence/1.png" aria-label="Video de Mewtwo y el Profesor DC"><source src="${base}story-sequence/2.mp4" type="video/mp4" /></video><span>ARCHIVO 02 / MEWTWO</span></div>
+          <div class="narration-controls"><button class="archive-play-button" id="archive-play-button" type="button" aria-label="Reproducir video y narración completa del profesor, Mew y Mewtwo" aria-controls="archive-viewer" aria-describedby="archive-status"><span aria-hidden="true">▶</span> VER Y ESCUCHAR LA HISTORIA</button><p class="archive-status" id="archive-status" role="status" aria-live="polite">Video 02 → imágenes 03–11 → narración</p></div>
         </div>
         <audio id="archive-audio" preload="metadata" aria-label="Narración femenina de la historia del profesor, Mew y Mewtwo" src="${base}audio/historia-profesor-mew-mewtwo.wav"></audio>
       </section>
 
       <section class="initial-story section-frame" id="historia-inicial" aria-labelledby="initial-story-title">
         <div class="section-kicker">03 / MEMORIA FUNDADORA</div>
-        <div class="initial-story-heading"><div><h2 id="initial-story-title">La historia<br /><span>inicial.</span></h2></div><p>Antes de que Adrián, Ailen y Ángel recibieran su misión, una amistad olvidada volvió a despertar dentro del laboratorio.</p></div>
-        <div class="initial-story-layout">
-          <article class="initial-story-copy">
-            <p>El Profesor y Mewtwo se conocieron cuando eran niños; tenían la misma edad. Al Profesor no le gustaba capturar Pokémon, tenía otros ideales, y Mewtwo se llevaba bien con él porque tampoco quería ser capturado ni vivir dentro de una esfera siguiendo órdenes. Así formaron un equipo especial. Nadie se metía con ellos: eran muy listos y, con el poder de Mewtwo, nadie se atrevía a molestarlos.</p>
-            <p>Con el tiempo, el Profesor perdió contacto con Mewtwo y poco a poco se olvidó de él. Jamás imaginó que quince años después lo encontraría en un laboratorio donde él mismo trabajaba. Al revisar los registros, descubrió el Proyecto 987: Arma Pokémon. Cuando se vieron, se reconocieron al instante. Mewtwo le habló telepáticamente:</p>
-            <blockquote>—Tú también eres parte de esto.</blockquote>
-            <p>El Profesor, feliz de verlo pero horrorizado por la situación, le dijo en voz baja:</p>
-            <blockquote>—Cállate, yo no sabía nada de esto. Te ayudaré a escapar. Espera el momento indicado, déjame pensar.</blockquote>
-            <p>Pero Mewtwo no esperó. En cuanto el Profesor liberó a Mew, se abrazaron con alegría y se apresuraron hacia la salida. Debían hacerlo en silencio para no activar las alarmas. Sin embargo, al abrir la cápsula y apagar los rayos que mantenían a Mewtwo inmovilizado, este, lleno de confusión y furia, atacó. No había otra opción: o lo sacaba por la fuerza o tendría que devolverlo a la cápsula. Así que, a regañadientes, el Profesor aprovechó que estaba débil y tuvo que golpearlo hasta sacarlo del complejo. No quería hacerlo, pero era la única forma de salvarlo.</p>
-            <p>Desde ese día, el Profesor decidió construir su propio laboratorio con un propósito claro y firme: mejorar a los Pokémon sin experimentos, sin modificaciones artificiales y sin violencia. Únicamente a través del estudio, el entrenamiento respetuoso y el cuidado genuino. Más avanzado y con mejor tecnología, pero dedicado a proteger y comprender, no a alterar ni explotar. Comenzó a prepararse para el futuro, reclutando a jóvenes valientes que entrenaran a sus Pokémon con respeto y sabiduría. Porque sabía que algún día Mewtwo podría volver, y cuando eso ocurriera, debían estar listos.</p>
-            <p class="story-ending">Y así comienza la gran aventura de Adrián, Ailen y Ángel.</p>
-            <div class="story-keys"><h3>Claves de la señal</h3><p>1 · 2 · 3 · 4 · 000 · 123 · 321 · 789 · 987</p><p>angelin cara de calcetín</p></div>
-            <button class="initial-story-button" id="initial-story-button" type="button" aria-controls="initial-story-status" aria-describedby="initial-story-status"><span aria-hidden="true">📖</span> LA HISTORIA INICIAL</button>
-            <p class="initial-story-status" id="initial-story-status" role="status" aria-live="polite">Narración femenina · historia y claves listas para reproducir</p>
+        <div class="initial-story-heading"><div><h2 id="initial-story-title">La historia<br /><span>inicial.</span></h2></div><p>La voz narra la historia del Profesor y Mewtwo mientras la galería transmite cada recuerdo.</p></div>
+        <div class="initial-story-layout narration-layout">
+          <article class="initial-story-copy narration-copy">
+            <p class="sr-only">El Profesor y Mewtwo se conocieron cuando eran niños y formaron un equipo especial. Quince años después se reencontraron en el Proyecto 987. El Profesor ayudó a Mewtwo a escapar y después construyó su propio laboratorio para proteger a los Pokémon sin violencia. Así comienza la aventura de Adrián, Ailen y Ángel.</p>
+            <div class="story-keys"><h3>Claves de la señal</h3><p class="sr-only">1, 2, 3, 4, 000, 123, 321, 789, 987 y angelin cara de calcetín.</p><span aria-hidden="true">01 · 02 · 03 · 04 · 000 · 123 · 321 · 789 · 987</span></div>
+            <button class="initial-story-button" id="initial-story-button" type="button" aria-controls="initial-story-status" aria-describedby="initial-story-status"><span aria-hidden="true">📖</span> ESCUCHAR HISTORIA Y CLAVES</button>
+            <p class="initial-story-status" id="initial-story-status" role="status" aria-live="polite">Narración femenina lista · las imágenes acompañan el relato</p>
           </article>
-          <div class="initial-story-images" aria-label="Galería completa de imágenes de la secuencia archivada del laboratorio">${initialStoryGallery}</div>
+          <div class="initial-story-images" aria-label="Galería de imágenes de la historia inicial">${initialStoryGallery}</div>
         </div>
       </section>
 
       <section class="cast section-frame" id="equipo">
-        <div class="section-kicker">04 / UN EQUIPO, TRES RUTAS</div>
-        <div class="cast-heading"><h2>Elige tu<br /><span>frecuencia.</span></h2><p>Cada personaje aporta una forma distinta de leer el mundo. Juntos, son la señal completa: tres miradas, tres ritmos y una misma promesa de aventura.</p></div>
-        <div class="character-list">
-          <article class="character"><span class="char-number">01</span><div><h3>Adrián / Orbital</h3><p>Observador y sereno, ajusta sus guantes antes de cada desafío y estudia el terreno como si fuera un mapa vivo. Habla poco, pero cuando señala un atajo, el equipo sabe que ha encontrado una ventaja.</p></div><span class="char-code">VCTR</span></article>
-          <article class="character active"><span class="char-number">02</span><div><h3>Ángel / Spark</h3><p>Curioso, empático y siempre atento al más pequeño cambio de luz, se acerca a las criaturas sin miedo. Su entusiasmo convierte cada señal en una posibilidad y recuerda al equipo que la confianza también es estrategia.</p></div><span class="char-code">PULS</span></article>
-          <article class="character"><span class="char-number">03</span><div><h3>Alien Alien / Prisma</h3><p>Impredecible y brillante, sonríe justo cuando la arena parece no tener salida. Mezcla ideas, colores y movimientos imposibles para romper las reglas; detrás de su humor inquieto hay una mente que siempre está imaginando el siguiente giro.</p></div><span class="char-code">PRSM</span></article>
+        <div class="section-kicker">04 / LOS TRES ELEGIDOS</div>
+        <div class="cast-heading"><h2>Adrián,<br /><span>Ailen y Ángel.</span></h2><p>Tres rutas, muchos Pokémon y una misma aventura. Conoce al equipo en imágenes.</p></div>
+        <div class="character-list character-gallery">
+          <article class="character character-card"><img src="/manus-storage/public/async-images/Jn5PREj188upFaHlt6WJ4C/image-1.webp" alt="Adrián acompañado por muchos Pokémon" /><div><span class="char-number">01 / ADRIÁN</span><h3>El estratega</h3><p>Observador y sereno, estudia el terreno antes de dar el siguiente paso.</p></div></article>
+          <article class="character character-card active"><img src="/manus-storage/public/async-images/Jn5PREj188upFaHlt6WJ4C/image-2.webp" alt="Ailen acompañada por muchos Pokémon" /><div><span class="char-number">02 / AILEN</span><h3>La guardiana</h3><p>Valiente y empática, convierte cada señal en una oportunidad para avanzar.</p></div></article>
+          <article class="character character-card"><img src="/manus-storage/public/async-images/Jn5PREj188upFaHlt6WJ4C/image-3.webp" alt="Ángel acompañado por muchos Pokémon" /><div><span class="char-number">03 / ÁNGEL</span><h3>La chispa</h3><p>Entusiasta e impredecible, encuentra una salida cuando la arena parece cerrarse.</p></div></article>
         </div>
       </section>
 
-      <section class="visual-story section-frame">
-        <div class="visual-panel exploration"><img src="${base}game-assets/arena1.png" alt="Adrián, Ángel y Alien Alien cruzan un cañón hacia la arena" /><div class="overlay-label"><span>FIELD LOG / 002</span><strong>El cañón respira.</strong></div></div>
-        <div class="visual-panel battle"><img src="${base}game-assets/arena2.png" alt="Adrián, Ángel y Alien Alien observan un combate en la arena" /><div class="overlay-label"><span>ARENA FEED / LIVE</span><strong>La estrategia<br />lee el terreno.</strong></div></div>
-      </section>
-
       <section class="battle-gallery section-frame" id="batallas">
-        <div class="section-kicker">05 / BATALLAS EN LA ARENA</div>
-        <div class="battle-gallery-heading"><h2>El combate<br /><span>continúa.</span></h2><p>Nuevas criaturas, nuevas combinaciones y una arena que nunca repite la misma batalla: el calor distorsiona el horizonte y cada sombra puede esconder una ruta.</p></div>
-        <div class="battle-grid"><article class="battle-card"><img src="${base}game-assets/arena3.jpg" alt="Adrián, Ángel y Alien Alien presencian una batalla de criaturas de fuego y agua" /><div><span>ARENA / 03</span><strong>Fuego contra agua.</strong></div></article><article class="battle-card"><img src="${base}game-assets/arena4.jpg" alt="El equipo coordina un ataque de tres criaturas en la arena nocturna" /><div><span>ARENA / 04</span><strong>La noche responde.</strong></div></article></div>
+        <div class="section-kicker">05 / AVENTURA EN LA ARENA</div>
+        <div class="battle-gallery-heading"><h2>La señal<br /><span>continúa.</span></h2><p>Imágenes compactas, color y criaturas alrededor del equipo. La aventura sigue después del laboratorio.</p></div>
+        <div class="battle-grid compact-battle-grid"><article class="battle-card"><img src="/manus-storage/public/async-images/Jn5PREj188upFaHlt6WJ4C/image-1.webp" alt="Adrián y sus Pokémon en la aventura" /><div><span>RUTA / 01</span><strong>Adrián abre el camino.</strong></div></article><article class="battle-card"><img src="/manus-storage/public/async-images/Jn5PREj188upFaHlt6WJ4C/image-2.webp" alt="Ailen y sus Pokémon en la aventura" /><div><span>RUTA / 02</span><strong>Ailen protege la señal.</strong></div></article><article class="battle-card"><img src="/manus-storage/public/async-images/Jn5PREj188upFaHlt6WJ4C/image-3.webp" alt="Ángel y sus Pokémon en la aventura" /><div><span>RUTA / 03</span><strong>Ángel enciende la arena.</strong></div></article></div>
       </section>
 
       <section class="final-cta section-frame">
