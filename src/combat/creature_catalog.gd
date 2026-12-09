@@ -4,6 +4,7 @@ class_name CreatureCatalog
 ## Catálogo de la aventura y sprites recortados de las hojas entregadas.
 const SPRITE_DIRECTORY := "res://assets/graphics/creatures/pokemon/"
 const CUSTOM_SPRITE_DIRECTORY := "res://assets/graphics/creatures/custom/"
+const CombatRules = preload("res://src/combat/combat_rules.gd")
 const POKEMON_SPRITE_COUNT := 95
 const HABITATS := [
 	"Pueblo Raíz", "Ruta 1", "Bosque Verde", "Claro del Bosque", "Arroyo Claro",
@@ -22,10 +23,12 @@ static func all() -> Array[Dictionary]:
 		_record("Butterfree", "Bicho", "Bosque Verde", "rara", ["Polvo espiral", "Ráfaga ondulada"]),
 		_record("Venonat", "Bicho", "Bosque Verde", "comun", ["Picadura curva", "Polvo zigzag"]),
 		_record("Oddish", "Planta", "Bosque Verde", "comun", ["Semilla arqueada", "Absorción ondulada"]),
-		_record("Poliwag", "Agua", "Arroyo Claro", "comun", ["Burbuja curva", "Chorro serpenteante"]),
-		_record("Poliwhirl", "Agua", "Arroyo Claro", "rara", ["Espiral de agua", "Pulso en arco"]),
-		_record("Pikachu", "Eléctrico", "Ruta 1", "rara", ["Chispa desviada", "Rayo en zigzag"], 94),
-		_record("Magnemite", "Acero", "Puente Viejo", "rara", ["Imán orbital", "Rayo curvo"]),
+			_record("Poliwag", "Agua", "Arroyo Claro", "comun", ["Burbuja curva", "Chorro serpenteante"]),
+			_record("Poliwhirl", "Agua", "Arroyo Claro", "rara", ["Espiral de agua", "Pulso en arco"]),
+			_record("Pikachu", "Eléctrico", "Ruta 1", "rara", ["Chispa desviada", "Rayo en zigzag"], 94),
+			_record("Pikachu1", "Eléctrico", "Especial", "secreta", ["Chispa de escape", "Rayo veloz"], 94),
+			_record("Pikachu2", "Eléctrico", "Especial", "secreta", ["Chispa arcoíris", "Rayo corazón"], 94),
+			_record("Magnemite", "Acero", "Puente Viejo", "rara", ["Imán orbital", "Rayo curvo"]),
 		_record("Gastly", "Fantasma", "Ruinas Grises", "rara", ["Sombra ondulada", "Niebla espiral"]),
 		_record("Haunter", "Fantasma", "Ruinas Grises", "muy rara", ["Garra en arco", "Orbe errante"]),
 		_record("Rhyhorn", "Tierra", "Ladera Roca", "comun", ["Roca rebotada", "Carga arqueada"]),

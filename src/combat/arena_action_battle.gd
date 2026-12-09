@@ -9,11 +9,12 @@ const UI_SFX_PATH := "res://assets/audio/sfx/ui_confirmacion.mp3"
 const IMPACT_SFX_PATH := "res://assets/audio/sfx/impacto_elemental.mp3"
 const SPRITE_SHEET := preload("res://assets/graphics/creatures/sprites_runtime.png")
 const CREATURE_DB = preload("res://src/combat/creature_catalog.gd")
+const CombatRules = preload("res://src/combat/combat_rules.gd")
 const TYPE_GROUPS := {"Planta": 0, "Agua": 1, "Fuego": 2, "Eléctrico": 3}
 const SHOT_SPECS := [
-	{"name": "CORTO", "range": 96.0, "speed": 200.0, "damage": 6, "cooldown": 0.28, "radius": 3.4, "color": Color("#ffb347")},
-	{"name": "MEDIO", "range": 176.0, "speed": 150.0, "damage": 5, "cooldown": 0.42, "radius": 3.0, "color": Color("#46e0d2")},
-	{"name": "LARGO", "range": 288.0, "speed": 118.0, "damage": 7, "cooldown": 0.72, "radius": 2.7, "color": Color("#c28cff")}
+	{"name": "CORTO", "range": 96.0, "speed": 145.0, "damage": 3, "cooldown": 0.28, "radius": 3.4, "color": Color("#ffb347")},
+	{"name": "MEDIO", "range": 176.0, "speed": 108.0, "damage": 2, "cooldown": 0.42, "radius": 3.0, "color": Color("#46e0d2")},
+	{"name": "LARGO", "range": 288.0, "speed": 86.0, "damage": 3, "cooldown": 0.72, "radius": 2.7, "color": Color("#c28cff")}
 ]
 
 var creature: Dictionary = {}
@@ -45,6 +46,12 @@ var opponent_target_position := Vector2(258, 72)
 var opponent_move_timer := 0.0
 var opponent_move_speed := 38.0
 var opponent_rng := RandomNumberGenerator.new()
+var opponent_level_value := 1
+var opponent_phase_enabled := false
+var opponent_phase_timer := 0.0
+var player_fatigue_timer := 0.0
+var player_shot_chain := 0
+var player_shot_window := 0.0
 var battle_over := false
 var emitted := false
 var layer: CanvasLayer
@@ -58,6 +65,9 @@ func setup(player_data: Dictionary, opponent_data: Dictionary, opponent_level: i
 	opponent = opponent_data
 	wild_encounter = is_wild
 	capture_allowed = may_capture
+	opponent_level_value = maxi(1, opponent_level)
+	opponent_phase_enabled = wild_encounter and opponent_level_value >= 5 and opponent_rng.randf() > 0.35
+	opponent_phase_timer = opponent_rng.randf_range(0.55, 1.15)
 	arena_texture = load(arena_path) as Texture2D
 	player_hp = int(creature.get("hp", 30))
 	player_max_hp = maxi(1, int(creature.get("max_hp", 30)))
@@ -149,8 +159,8 @@ func _choose_opponent_target() -> void:
 		if candidate.distance_to(opponent_position) >= 58.0:
 			break
 	opponent_target_position = candidate
-	opponent_move_speed = opponent_rng.randf_range(34.0, 44.0)
-	opponent_move_timer = opponent_rng.randf_range(1.6, 2.4)
+	opponent_move_speed = opponent_rng.randf_range(46.0, 58.0) + opponent_level_value * 1.5
+	opponent_move_timer = opponent_rng.randf_range(0.8, 1.45)
 
 func _build_dpad() -> void:
 	var up := _direction_button("▲", Vector2(29, 117), "up")
@@ -290,6 +300,10 @@ func _process(delta: float) -> void:
 	arena_shake = maxf(0.0, arena_shake - delta)
 	player_hit_flash = maxf(0.0, player_hit_flash - delta)
 	opponent_hit_flash = maxf(0.0, opponent_hit_flash - delta)
+	player_fatigue_timer = maxf(0.0, player_fatigue_timer - delta)
+	player_shot_window = maxf(0.0, player_shot_window - delta)
+	if player_shot_window <= 0.0:
+		player_shot_chain = 0
 	for i in range(sparks.size() - 1, -1, -1):
 		sparks[i]["age"] = float(sparks[i]["age"]) + delta
 		if float(sparks[i]["age"]) >= float(sparks[i]["life"]):
@@ -299,13 +313,21 @@ func _process(delta: float) -> void:
 	var keyboard := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var touch := Vector2(float(touch_directions["right"]) - float(touch_directions["left"]), float(touch_directions["down"]) - float(touch_directions["up"]))
 	var movement := (keyboard + touch).limit_length(1.0)
-	if movement.length() > 0.05:
+	if movement.length() > 0.05 and player_fatigue_timer <= 0.0:
 		player_position += movement * 108.0 * delta
 		player_position.x = clampf(player_position.x, 18.0, 222.0)
 		player_position.y = clampf(player_position.y, 26.0, 102.0)
 	player_sprite.position = player_position
-	player_sprite.modulate = Color("#ffffff") if player_hit_flash <= 0.0 or int(elapsed * 35.0) % 2 == 0 else Color("#ff6f6f")
+	if player_fatigue_timer > 0.0:
+		player_sprite.modulate = Color("#aeb7c1") if int(elapsed * 10.0) % 2 == 0 else Color("#ffffff")
+	else:
+		player_sprite.modulate = Color("#ffffff") if player_hit_flash <= 0.0 or int(elapsed * 35.0) % 2 == 0 else Color("#ff6f6f")
 	_update_opponent_movement(delta)
+	if opponent_phase_enabled:
+		opponent_phase_timer -= delta
+		if opponent_phase_timer <= 0.0:
+			opponent_sprite.visible = not opponent_sprite.visible
+			opponent_phase_timer = opponent_rng.randf_range(0.3, 0.75) if opponent_sprite.visible else opponent_rng.randf_range(0.18, 0.42)
 	opponent_sprite.modulate = Color("#ffffff") if opponent_hit_flash <= 0.0 or int(elapsed * 35.0) % 2 == 0 else Color("#fff1a8")
 	if sprite_timer >= 0.22:
 		sprite_timer = 0.0
@@ -341,7 +363,7 @@ func _update_fighter_orientations() -> void:
 
 
 func _fire_player_shot(index: int) -> void:
-	if battle_over or index < 0 or index >= SHOT_SPECS.size() or float(cooldowns[index]) > 0.0:
+	if battle_over or player_fatigue_timer > 0.0 or index < 0 or index >= SHOT_SPECS.size() or float(cooldowns[index]) > 0.0:
 		return
 	var spec: Dictionary = SHOT_SPECS[index]
 	var move: Dictionary = _move_profile_for(creature, index)
@@ -357,6 +379,12 @@ func _fire_player_shot(index: int) -> void:
 		"move_name": move_name
 	})
 	cooldowns[index] = float(spec["cooldown"])
+	player_shot_chain += 1
+	player_shot_window = 2.4
+	if player_shot_chain >= 6:
+		player_fatigue_timer = 3.0
+		player_shot_chain = 0
+		player_shot_window = 0.0
 	queue_redraw()
 
 func _fire_enemy_shot() -> void:
@@ -369,8 +397,8 @@ func _fire_enemy_shot() -> void:
 	var enemy_move: Dictionary = _move_profile_for(opponent, enemy_move_index)
 	var enemy_color := _projectile_color_for(opponent, enemy_move_index)
 	shots.append({
-		"side": "enemy", "position": opponent_position + direction * 14.0, "direction": direction,
-		"travel": 0.0, "range": 260.0, "speed": 78.0, "damage": 3,
+			"side": "enemy", "position": opponent_position + direction * 14.0, "direction": direction,
+			"travel": 0.0, "range": 260.0, "speed": 58.0 + opponent_level_value * 1.5, "damage": 2,
 		"radius": 3.0, "color": enemy_color, "trail": enemy_color.lightened(0.18),
 		"move_name": str(enemy_move.get("name", "Ataque rival"))
 	})
@@ -405,7 +433,7 @@ func _update_shots(delta: float) -> void:
 			shots.remove_at(i)
 			continue
 		var shot: Dictionary = shots[i]
-		if shot["side"] == "player" and shot["position"].distance_to(opponent_position) <= 13.0:
+		if shot["side"] == "player" and opponent_sprite.visible and shot["position"].distance_to(opponent_position) <= 13.0:
 			opponent_hp = maxi(0, opponent_hp - int(shot["damage"]))
 			_spawn_impact(opponent_position, shot["color"], false)
 			opponent_hit_flash = 0.18
@@ -533,6 +561,9 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, Vector2(VIEW_SIZE.x, FIELD_BOTTOM)), Color(1.0, 0.92, 0.62, impact_flash * 1.8), true)
 	if invulnerable_timer > 0.0:
 		draw_circle(player_position, 12.0, Color(0.45, 0.85, 1.0, 0.18))
+	if player_fatigue_timer > 0.0:
+		var fatigue_progress := clampf(player_fatigue_timer / 3.0, 0.0, 1.0)
+		draw_arc(player_position, 15.0, -PI * 0.5, -PI * 0.5 + TAU * fatigue_progress, 16, Color("#f2c94c"), 2.0, true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	draw_rect(Rect2(0, FIELD_BOTTOM, VIEW_SIZE.x, VIEW_SIZE.y - FIELD_BOTTOM), Color("#101b2b", 0.98), true)
 	draw_line(Vector2(0, FIELD_BOTTOM), Vector2(VIEW_SIZE.x, FIELD_BOTTOM), Color("#8196a8", 0.82), 1.0, true)

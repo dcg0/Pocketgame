@@ -69,7 +69,7 @@ func _run() -> void:
 		_check(FileAccess.file_exists("res://assets/audio/story/adrian_%02d.ogg" % index), "Falta el audio comprimido de Adrián, escena %d" % index)
 
 	var records: Array[Dictionary] = CREATURE_DB.all()
-	_check(records.size() == 128, "El catálogo debe contener 128 registros; hay %d" % records.size())
+	_check(records.size() == 130, "El catálogo debe contener 130 registros; hay %d" % records.size())
 	_check(catalog_text.contains("for sprite_index in range(94)"), "Falta el grupo de 94 entradas numeradas")
 	_check(catalog_text.contains("_record(\"Llampi\"") and catalog_text.contains("_record(\"Florita\"") and catalog_text.contains("_record(\"Burbuja\"") and catalog_text.contains("_record(\"DC\"") and catalog_text.contains("_record(\"CD\""), "Faltan las criaturas personalizadas de inicio o DC/CD")
 	_check(catalog_text.contains("_record(\"Pikachu\""), "Falta Pikachu en el catálogo")
@@ -125,7 +125,7 @@ func _run() -> void:
 	for custom_name in ["Llampi", "Burbuja", "Florita", "DC", "CD", "Zeraora", "Charizard", "Ho-Oh", "Mewtwo (variante)"]:
 		var custom_path := CREATURE_DB.sprite_path_for_name(custom_name)
 		_check(not custom_path.is_empty() and FileAccess.file_exists(custom_path), "Falta el nuevo sprite de %s" % custom_name)
-	_check(arena_text.contains("\"speed\": 200.0") and arena_text.contains("\"speed\": 150.0") and arena_text.contains("\"speed\": 118.0") and arena_text.contains("\"speed\": 78.0"), "Las velocidades de proyectil no reflejan el ajuste más lento")
+	_check(arena_text.contains("\"speed\": 145.0") and arena_text.contains("\"speed\": 108.0") and arena_text.contains("\"speed\": 86.0") and arena_text.contains("58.0 + opponent_level_value"), "Las velocidades de proyectil no reflejan el ajuste más lento")
 
 	var runtime_scene := load(MAIN_SCENE) as PackedScene
 	_check(runtime_scene != null, "No se pudo cargar la escena principal")

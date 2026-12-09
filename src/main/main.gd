@@ -15,9 +15,13 @@ const BATTLE_MUSIC_PATH := "res://assets/audio/music/arena_combate.mp3"
 const UI_SFX_PATH := "res://assets/audio/sfx/ui_confirmacion.mp3"
 const IMPACT_SFX_PATH := "res://assets/audio/sfx/impacto_elemental.mp3"
 const CAPTURE_SFX_PATH := "res://assets/audio/sfx/captura_exitosa.mp3"
-const SAVE_VERSION := 6
+const SAVE_VERSION := 7
 const TOTAL_MAIN_MISSIONS := 42
 const PIKACHU_SECRET_CODE := "111"
+const PIKACHU1_SECRET_UNLOCK_NAME := "Pikachu1"
+const PIKACHU2_SECRET_UNLOCK_NAME := "Pikachu2"
+const PIKACHU2_SECRET_CODE := "angelin cara de calcetin"
+const FAILED_SECRET_UNLOCK_LIMIT := 3
 const DC_SECRET_CODE := "321"
 const CD_SECRET_CODE := "789"
 const AILEN_MEW_SECRET_CODE := "000"
@@ -201,6 +205,9 @@ var enemy_level := 3
 var active_index := 0
 var team: Array[Dictionary] = []
 var pikachu_unlocked := false
+var pikachu1_unlocked := false
+var pikachu2_unlocked := false
+var failed_secret_attempts := 0
 var dc_unlocked := false
 var cd_unlocked := false
 var mew_unlocked := false
@@ -632,6 +639,9 @@ func _begin_adventure() -> void:
 	active_index = 0
 	team.clear()
 	pikachu_unlocked = false
+	pikachu1_unlocked = false
+	pikachu2_unlocked = false
+	failed_secret_attempts = 0
 	dc_unlocked = false
 	cd_unlocked = false
 	mew_unlocked = false
@@ -710,6 +720,9 @@ func _save_game() -> void:
 	cfg.set_value("game", "active_index", active_index)
 	cfg.set_value("game", "team", team)
 	cfg.set_value("game", "pikachu_unlocked", pikachu_unlocked)
+	cfg.set_value("game", "pikachu1_unlocked", pikachu1_unlocked)
+	cfg.set_value("game", "pikachu2_unlocked", pikachu2_unlocked)
+	cfg.set_value("game", "failed_secret_attempts", failed_secret_attempts)
 	cfg.set_value("game", "dc_unlocked", dc_unlocked)
 	cfg.set_value("game", "cd_unlocked", cd_unlocked)
 	cfg.set_value("game", "mew_unlocked", mew_unlocked)
@@ -757,6 +770,10 @@ func _load_game() -> bool:
 	if team.is_empty():
 		return false
 	pikachu_unlocked = bool(cfg.get_value("game", "pikachu_unlocked", false))
+	pikachu1_unlocked = bool(cfg.get_value("game", "pikachu1_unlocked", false))
+	pikachu2_unlocked = bool(cfg.get_value("game", "pikachu2_unlocked", false))
+	failed_secret_attempts = clampi(int(cfg.get_value("game", "failed_secret_attempts", 0)), 0, FAILED_SECRET_UNLOCK_LIMIT)
+	pikachu_unlocked = pikachu_unlocked or pikachu1_unlocked or pikachu2_unlocked
 	dc_unlocked = bool(cfg.get_value("game", "dc_unlocked", false))
 	cd_unlocked = bool(cfg.get_value("game", "cd_unlocked", false))
 	mew_unlocked = bool(cfg.get_value("game", "mew_unlocked", false))
@@ -804,10 +821,17 @@ func _load_game() -> bool:
 		team = _remove_creature_from_team(team, "Mewtwo")
 		caught_creatures.erase("Mewtwo")
 	if wild_capture_count < PIKACHU_CAPTURE_REQUIREMENT:
-		pikachu_unlocked = false
+		if not pikachu1_unlocked and not pikachu2_unlocked:
+			pikachu_unlocked = false
 	if not pikachu_unlocked:
 		team = _remove_creature_from_team(team, "Pikachu")
 		caught_creatures.erase("Pikachu")
+	if not pikachu1_unlocked:
+		team = _remove_creature_from_team(team, PIKACHU1_SECRET_UNLOCK_NAME)
+		caught_creatures.erase(PIKACHU1_SECRET_UNLOCK_NAME)
+	if not pikachu2_unlocked:
+		team = _remove_creature_from_team(team, PIKACHU2_SECRET_UNLOCK_NAME)
+		caught_creatures.erase(PIKACHU2_SECRET_UNLOCK_NAME)
 	if not dc_unlocked:
 		team = _remove_creature_from_team(team, "DC")
 		caught_creatures.erase("DC")
@@ -831,7 +855,7 @@ func _load_game() -> bool:
 
 func _legacy_wild_capture_count() -> int:
 	var legacy_captures := caught_creatures.duplicate()
-	for gifted_name in [starter, "Pikachu", "DC", "CD", "Mew", "Mewtwo"]:
+	for gifted_name in [starter, "Pikachu", PIKACHU1_SECRET_UNLOCK_NAME, PIKACHU2_SECRET_UNLOCK_NAME, "DC", "CD", "Mew", "Mewtwo"]:
 		legacy_captures.erase(gifted_name)
 	return legacy_captures.size()
 
@@ -1321,8 +1345,13 @@ func _redeem_professor_code() -> void:
 	var submitted := professor_code_input.text.strip_edges().to_lower()
 	while submitted.contains("  "):
 		submitted = submitted.replace("  ", " ")
+	if _is_recognized_secret_input(submitted):
+		failed_secret_attempts = 0
 	if DRIVE_LEGENDARY_CODES.has(submitted):
 		_unlock_drive_legendary(str(DRIVE_LEGENDARY_CODES[submitted]))
+		return
+	if submitted == PIKACHU2_SECRET_CODE:
+		_unlock_pikachu_variant(PIKACHU2_SECRET_UNLOCK_NAME)
 		return
 	if submitted == PIKACHU_SECRET_CODE:
 		if wild_capture_count < PIKACHU_CAPTURE_REQUIREMENT:
@@ -1378,8 +1407,42 @@ func _redeem_professor_code() -> void:
 			return
 		_unlock_secret_creature("Mewtwo")
 		return
-	professor_code_feedback.text = "El Profesor no puede validar la respuesta. Revisa tu progreso y vuelve a intentarlo."
+	failed_secret_attempts += 1
+	if failed_secret_attempts >= FAILED_SECRET_UNLOCK_LIMIT:
+		_unlock_pikachu_variant(PIKACHU1_SECRET_UNLOCK_NAME)
+		professor_code_feedback.text = "¡Tres intentos fallidos! Una variante secreta de Pikachu se ha desbloqueado para todos."
+	else:
+		professor_code_feedback.text = "El Profesor no puede validar la respuesta. Sigue intentando: aún no alcanzas el límite de fallos."
 	professor_code_input.grab_focus()
+	_save_game()
+
+func _is_recognized_secret_input(submitted: String) -> bool:
+	return DRIVE_LEGENDARY_CODES.has(submitted) or submitted in [
+		PIKACHU_SECRET_CODE, PIKACHU2_SECRET_CODE, DC_SECRET_CODE, CD_SECRET_CODE,
+		AILEN_MEW_SECRET_CODE, ADRIAN_MEWTWO_SECRET_CODE
+	]
+
+func _unlock_pikachu_variant(variant_name: String) -> void:
+	if variant_name == PIKACHU1_SECRET_UNLOCK_NAME:
+		pikachu1_unlocked = true
+	elif variant_name == PIKACHU2_SECRET_UNLOCK_NAME:
+		pikachu2_unlocked = true
+	else:
+		return
+	pikachu_unlocked = true
+	failed_secret_attempts = 0
+	if not seen_creatures.has(variant_name):
+		seen_creatures.append(variant_name)
+	_save_game()
+	if _team_contains(variant_name):
+		_show_world("%s ya forma parte de tu equipo." % variant_name)
+	elif team.size() < 6:
+		team.append(_make_creature_with_sprite(variant_name, "Eléctrico", "Impactrueno", "Ataque rápido", 8, 94))
+		_mark_captured_seen(variant_name)
+		_save_game()
+		_show_world("¡%s se unió a tu equipo!" % variant_name)
+	else:
+		_show_pikachu_swap_menu()
 
 func _unlock_secret_creature(creature_name: String) -> void:
 	if creature_name == "Mew" and selected_character == "Ailen":

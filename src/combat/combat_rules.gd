@@ -11,21 +11,21 @@ const ARENA_MARGIN := 16.0
 
 const PROJECTILES := {
 	"corto": {
-		"speed": 92.0,
+			"speed": 74.0,
 		"range": 62.0,
 		"curve": 0.10,
 		"spread": 0.035,
 		"color": Color("f4d35e")
 	},
 	"medio": {
-		"speed": 76.0,
+			"speed": 61.0,
 		"range": 112.0,
 		"curve": 0.075,
 		"spread": 0.022,
 		"color": Color("62b6e9")
 	},
 	"largo": {
-		"speed": 61.0,
+			"speed": 50.0,
 		"range": 168.0,
 		"curve": 0.045,
 		"spread": 0.012,

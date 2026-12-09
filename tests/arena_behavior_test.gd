@@ -124,8 +124,22 @@ func _run() -> void:
 	arena.call("_fire_enemy_shot")
 	_check(shots.size() == 2, "No se crearon los dos proyectiles de prueba")
 	if shots.size() == 2:
-		_check(float(shots[0]["speed"]) == 118.0, "El proyectil largo del jugador no usa la velocidad reducida")
-		_check(float(shots[1]["speed"]) == 78.0, "El proyectil del rival no usa la velocidad reducida")
+		_check(float(shots[0]["speed"]) == 86.0, "El proyectil largo del jugador no usa la velocidad remasterizada")
+		_check(int(shots[0]["damage"]) <= 3, "El proyectil del jugador conserva demasiado daño")
+		_check(float(shots[1]["speed"]) < 78.0, "El proyectil del rival no fue ralentizado")
+		_check(int(shots[1]["damage"]) <= 2, "El proyectil del rival conserva demasiado daño")
+
+		shots.clear()
+		for _shot_index in range(6):
+			var cooldowns: Array = arena.get("cooldowns")
+			cooldowns.fill(0.0)
+			arena.call("_fire_player_shot", 0)
+		_check(float(arena.get("player_fatigue_timer")) == 3.0, "El Pokémon no entra en cansancio tras lanzar muchos proyectiles")
+		var shots_during_fatigue := shots.size()
+		arena.call("_fire_player_shot", 0)
+		_check(shots.size() == shots_during_fatigue, "El Pokémon cansado todavía puede disparar")
+		arena.call("_process", 1.0)
+		_check(float(arena.get("player_fatigue_timer")) > 0.0, "El cansancio termina antes de tres segundos")
 
 	shots.clear()
 	shots.append(_make_test_shot("player", Vector2(180, 40)))
