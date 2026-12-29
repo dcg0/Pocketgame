@@ -157,3 +157,4 @@ Proyecto y laboratorio: **DC Laboratory**.
 Repositorio: [github.com/dcg0/Pocketgame](https://github.com/dcg0/Pocketgame)
 
 Laboratorio: [dcg0.github.io/El-laboratorio](https://dcg0.github.io/El-laboratorio/)
+> **Nota:** el `.gitignore` de este repositorio sigue el estándar universal de DC-LAB, adaptado a este proyecto conservando sus reglas específicas.
