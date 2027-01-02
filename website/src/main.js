@@ -2,7 +2,7 @@ import './styles.css';
 
 const base = import.meta.env.BASE_URL;
 
-const apkUrl = 'https://github.com/dcg0/Pocketgame/releases/download/v1.2.2/PoketGame-1.2.2.apk';
+const apkUrl = 'https://github.com/dcg0/Pocketgame/releases/download/v1.2.3/PoketGame-1.2.3.apk';
 const labUrl = 'https://dcg0.github.io/El-laboratorio/';
 const initialStoryGallery = Array.from({ length: 9 }, (_, index) => {
   const number = index + 3;
@@ -92,11 +92,11 @@ document.querySelector('#root').innerHTML = `
       </section>
 
       <section class="final-cta section-frame">
-        <p class="eyebrow">POCKETGAME // OPEN BETA SIGNAL</p><h2>Tu primera<br /><em>criatura te espera.</em></h2><p>Descarga el APK, cruza la puerta del laboratorio y escribe tu propia ruta en la arena. La señal ya despertó; ahora la historia necesita tus decisiones.</p><a class="download-btn neon-button" href="${apkUrl}" download="PoketGame-1.2.2.apk"><span>↓</span> DESCARGAR JUEGO ANDROID</a><img class="download-mark" src="${base}game-assets/pocketgame-download-mark.png" alt="Pokébola azul y roja de PocketGame" /><a class="download-image-link" href="${apkUrl}" download="PoketGame-1.2.2.apk" aria-label="Descargar PoketGame 1.2.2 para Android"><img src="${base}game-assets/pocketgame-apk-download.png" alt="PocketGame Laboratorio DC: tocar para descargar el juego Android" /></a>
+        <p class="eyebrow">POCKETGAME // OPEN BETA SIGNAL</p><h2>Tu primera<br /><em>criatura te espera.</em></h2><p>Descarga el APK, cruza la puerta del laboratorio y escribe tu propia ruta en la arena. La señal ya despertó; ahora la historia necesita tus decisiones.</p><a class="download-btn neon-button" href="${apkUrl}" download="PoketGame-1.2.3.apk"><span>↓</span> DESCARGAR JUEGO ANDROID</a><img class="download-mark" src="${base}game-assets/pocketgame-download-mark.png" alt="Pokébola azul y roja de PocketGame" /><a class="download-image-link" href="${apkUrl}" download="PoketGame-1.2.3.apk" aria-label="Descargar PoketGame 1.2.3 para Android"><img src="${base}game-assets/pocketgame-apk-download.png" alt="PocketGame Laboratorio DC: tocar para descargar el juego Android" /></a>
       </section>
     </main>
 
-    <footer><span>POCKETGAME / DC LABORATORY</span><span>APK ANDROID · v1.2.2</span><a href="https://github.com/dcg0/Pocketgame" target="_blank" rel="noopener noreferrer">IR AL REPOSITORIO ↗</a><a href="${labUrl}" target="_blank" rel="noopener noreferrer">IR AL LABORATORIO DC ↗</a><a class="qr-download" href="${base}game-assets/pocketgame-qr-link.png" download="PocketGame-QR.png" aria-label="Descargar código QR de PocketGame"><img src="${base}game-assets/pocketgame-qr-link.png" alt="Código QR descargable para abrir PocketGame" /><span>DESCARGAR QR</span></a></footer>
+    <footer><span>POCKETGAME / DC LABORATORY</span><span>APK ANDROID · v1.2.3</span><a href="https://github.com/dcg0/Pocketgame" target="_blank" rel="noopener noreferrer">IR AL REPOSITORIO ↗</a><a href="${labUrl}" target="_blank" rel="noopener noreferrer">IR AL LABORATORIO DC ↗</a><a class="qr-download" href="${base}game-assets/pocketgame-qr-link.png" download="PocketGame-QR.png" aria-label="Descargar código QR de PocketGame"><img src="${base}game-assets/pocketgame-qr-link.png" alt="Código QR descargable para abrir PocketGame" /><span>DESCARGAR QR</span></a></footer>
   </div>
 `;
 

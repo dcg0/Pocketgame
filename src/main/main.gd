@@ -345,12 +345,16 @@ func _label(text: String, pos: Vector2, size: Vector2, font_size := 8, color := 
 	label.text = text
 	label.position = pos
 	label.size = size
-	label.add_theme_font_size_override("font_size", maxi(font_size, 10))
+	label.add_theme_font_size_override("font_size", maxi(font_size, 6))
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_shadow_color", Color("#15202b"))
 	label.add_theme_constant_override("shadow_offset_x", 1)
 	label.add_theme_constant_override("shadow_offset_y", 1)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# OJO (verificado en Godot 4.7): clip_text + autowrap en una etiqueta de
+	# una sola línea con fuente grande hace que el texto NO se dibuje
+	# (el título "¡CAMPEÓN!" desaparecía). El autowrap ya confina el texto
+	# al ancho; el recorte vertical lo dan los paneles con clip_contents.
 	ui_parent.add_child(label)
 	label.size = size
 	return label
@@ -360,8 +364,13 @@ func _button(text: String, pos: Vector2, size: Vector2, callback: Callable, font
 	button.text = text
 	button.position = pos
 	button.size = size
+	# Pixel Core remaster (Code Master Pro): sin esto Godot expande el botón a su
+	# mínimo de contenido (31 px de alto) e invade etiquetas vecinas en 320x180.
+	button.custom_minimum_size = Vector2.ZERO
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", maxi(font_size, 10))
+	button.clip_text = true
+	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	button.add_theme_font_size_override("font_size", maxi(font_size, 6))
 	button.add_theme_color_override("font_color", Color("#fff8e8"))
 	button.add_theme_color_override("font_hover_color", Color("#fff2b0"))
 	button.add_theme_color_override("font_pressed_color", Color("#ffffff"))
@@ -385,6 +394,9 @@ func _button(text: String, pos: Vector2, size: Vector2, callback: Callable, font
 	button.pressed.connect(_play_ui_click)
 	button.pressed.connect(callback)
 	ui_parent.add_child(button)
+	# Godot ajusta el tamaño al entrar al árbol: se reafirma el tamaño de diseño
+	# ya dentro del árbol para que el botón no crezca sobre etiquetas vecinas.
+	button.size = size
 	return button
 
 func _panel(pos: Vector2, size: Vector2, color := Color("#172637"), alpha := 0.96) -> ColorRect:
@@ -425,7 +437,7 @@ func _show_title() -> void:
 	shade.size = Vector2(320, 48)
 	shade.color = Color("#101b2b", 0.90)
 	ui_parent.add_child(shade)
-	_label("POKETGAME", Vector2(6, 132), Vector2(308, 14), 10, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("POKETGAME", Vector2(6, 134), Vector2(308, 12), 10, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if FileAccess.file_exists(SAVE_PATH):
 		_button("CONTINUAR", Vector2(26, 148), Vector2(128, 22), _continue_game, 9)
 		_button("NUEVA AVENTURA", Vector2(166, 148), Vector2(128, 22), _show_selection, 8)
@@ -439,16 +451,16 @@ func _show_selection() -> void:
 	bg.color = Color("#172638")
 	bg.size = VIEW_SIZE
 	ui_parent.add_child(bg)
-	_label("ELIGE A TU PROTAGONISTA", Vector2(0, 7), Vector2(320, 19), 13, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("ELIGE A TU PROTAGONISTA", Vector2(58, 8), Vector2(256, 14), 11, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var names := ["Adrián", "Ángel", "Ailen"]
 	var x_positions := [18.0, 116.0, 214.0]
 	for i in range(names.size()):
 		var name: String = names[i]
 		var x: float = x_positions[i]
-		_portrait("res://assets/graphics/characters/" + CHARACTER_DATA[name]["portrait"], Vector2(x, 31), Vector2(88, 63))
-		_button(name.to_upper() + " · " + CHARACTER_DATA[name]["starter"], Vector2(x, 98), Vector2(88, 21), Callable(self, "_choose_character").bind(name), 7)
-		_label("Tipo %s\n%s" % [CHARACTER_DATA[name]["type"], CHARACTER_DATA[name]["bonus"]], Vector2(x, 122), Vector2(88, 25), 6, Color("#d4e0e3")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label("Cada protagonista comienza con su criatura y un pequeño beneficio.", Vector2(8, 155), Vector2(304, 14), 7).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_portrait("res://assets/graphics/characters/" + CHARACTER_DATA[name]["portrait"], Vector2(x, 26), Vector2(88, 58))
+		_button(name.to_upper() + " · " + CHARACTER_DATA[name]["starter"], Vector2(x, 88), Vector2(88, 18), Callable(self, "_choose_character").bind(name), 7)
+		_label("Tipo %s\n%s" % [CHARACTER_DATA[name]["type"], CHARACTER_DATA[name]["bonus"]], Vector2(x, 109), Vector2(88, 24), 6, Color("#d4e0e3")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("Cada protagonista comienza con su criatura y un pequeño beneficio.", Vector2(8, 140), Vector2(304, 22), 7).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_button("Volver", Vector2(7, 7), Vector2(48, 16), _show_title, 7)
 
 func _choose_character(character: String) -> void:
@@ -493,11 +505,12 @@ func _show_story() -> void:
 		text_panel.position = Vector2(138, 8)
 		text_panel.size = Vector2(174, 136)
 		text_panel.color = Color("#172638")
+		text_panel.clip_contents = true
 		ui_parent.add_child(text_panel)
 		var protagonist_name := "AILEN" if active_story_id == "ailen" else "ÁNGEL"
-		_label("HISTORIA DE %s" % protagonist_name, Vector2(145, 11), Vector2(160, 12), 7, Color("#f2bd51"))
+		_label("HISTORIA DE %s" % protagonist_name, Vector2(145, 11), Vector2(106, 12), 7, Color("#f2bd51"))
 		_label("ESCENA %d / %d" % [story_page + 1, page_count], Vector2(145, 26), Vector2(154, 11), 7, Color("#a9d9e8"))
-		_label(str(current_lines[story_page]), Vector2(145, 41), Vector2(160, 101), 8)
+		_label(str(current_lines[story_page]), Vector2(145, 41), Vector2(160, 100), 7)
 		_button("Saltar", Vector2(258, 9), Vector2(48, 17), _begin_adventure, 7)
 		_button("Detener" if story_narration_active else "Narrar", Vector2(126, 154), Vector2(68, 19), _toggle_story_narration, 7)
 	else:
@@ -507,7 +520,7 @@ func _show_story() -> void:
 		shade.color = Color("#101b2b", 0.82)
 		ui_parent.add_child(shade)
 		_label("PRÓLOGO  %d / %d" % [story_page + 1, page_count], Vector2(20, 91), Vector2(280, 12), 7, Color("#f2bd51"))
-		_label(str(current_lines[story_page]), Vector2(14, 116), Vector2(292, 34), 8)
+		_label(str(current_lines[story_page]), Vector2(14, 116), Vector2(292, 30), 7)
 		_button("Saltar", Vector2(8, 8), Vector2(48, 17), _begin_adventure, 7)
 		_button("Detener" if story_narration_active else "Narrar", Vector2(126, 154), Vector2(68, 19), _toggle_story_narration, 7)
 		if story_page > 0:
@@ -896,22 +909,28 @@ func _show_world(message := "") -> void:
 	phase = "world"
 	_play_background_music(false)
 	status_text = message
+	# Pixel Core remaster: el mensaje del mundo se muestra completo en dos líneas.
+	# Acorta solo la presentación (el texto guardado en status_text no cambia su sentido).
+	if status_text == "El Profesor te entrega la Pokédex. Habla con él para recibir tu primera misión.":
+		status_text = "El Profesor te entrega la Pokédex. Habla con él para tu misión."
+	elif status_text == "El Centro recuperó a tu equipo. Perdiste 10 monedas; puedes volver a intentarlo.":
+		status_text = "Equipo recuperado. Perdiste 10 monedas."
 	for direction in world_touch_directions:
 		world_touch_directions[direction] = false
 	_clear_ui()
 	_build_world()
-	mission_label = _label("", Vector2(8, 2), Vector2(222, 18), 7, Color("#fff4d3"))
-	zone_label = _label("", Vector2(226, 2), Vector2(86, 18), 7, Color("#ffe19a"))
+	mission_label = _label("", Vector2(8, 2), Vector2(214, 14), 7, Color("#fff4d3"))
+	zone_label = _label("", Vector2(226, 2), Vector2(86, 14), 7, Color("#ffe19a"))
 	zone_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var hud := _label("Equipo %d/6   $%d   P %d   B %d" % [team.size(), inventory["Monedas"], inventory["Pociones"], inventory["Pokébolas"]], Vector2(8, 20), Vector2(220, 12), 6, Color("#f4e9c9"))
 	hud.name = "InventoryHUD"
 	party_label = hud
 	var message_panel := ColorRect.new()
 	message_panel.position = Vector2(76, 146)
-	message_panel.size = Vector2(160, 34)
+	message_panel.size = Vector2(160, 32)
 	message_panel.color = Color("#101b2b", 0.94)
 	ui_parent.add_child(message_panel)
-	message_label = _label(status_text, Vector2(78, 147), Vector2(156, 32), 7)
+	message_label = _label(status_text, Vector2(80, 148), Vector2(152, 28), 6)
 	message_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_world_touch_controls()
 	var bag_button := _button("Bolsa", Vector2(224, 115), Vector2(50, 31), _show_inventory, 6)
@@ -1014,11 +1033,12 @@ func _label_world(text: String, pos: Vector2, font_size: int, color: Color) -> v
 	label.text = text
 	label.position = pos
 	label.size = Vector2(100, 14)
-	label.add_theme_font_size_override("font_size", maxi(font_size, 8))
+	label.add_theme_font_size_override("font_size", maxi(font_size, 6))
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_shadow_color", Color("#17202b"))
 	label.add_theme_constant_override("shadow_offset_x", 1)
 	label.add_theme_constant_override("shadow_offset_y", 1)
+	label.clip_text = true
 	world_parent.add_child(label)
 
 func _add_scenery() -> void:
@@ -1220,7 +1240,7 @@ func _world_direction_button(text: String, pos: Vector2, direction: String) -> v
 	var button := Button.new()
 	button.text = text
 	button.position = pos
-	button.size = Vector2(24, 21)
+	button.size = Vector2(24, 24)
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override("font_size", 9)
 	button.add_theme_color_override("font_color", Color("#fff4d3"))
@@ -1241,7 +1261,7 @@ func _world_direction_button(text: String, pos: Vector2, direction: String) -> v
 	button.button_down.connect(Callable(self, "_set_world_touch_direction").bind(direction, true))
 	button.button_up.connect(Callable(self, "_set_world_touch_direction").bind(direction, false))
 	ui_parent.add_child(button)
-	button.size = Vector2(24, 31)
+	button.size = Vector2(24, 24)
 
 func _set_world_touch_direction(direction: String, pressed: bool) -> void:
 	world_touch_directions[direction] = pressed
@@ -1321,8 +1341,10 @@ func _show_professor_code_entry() -> void:
 	bg.size = VIEW_SIZE
 	ui_parent.add_child(bg)
 	_label("PROFESOR DC", Vector2(0, 12), Vector2(320, 22), 14, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label("El Profesor te escucha en silencio.\nPuedes escribir una clave o volver cuando quieras.", Vector2(20, 40), Vector2(280, 28), 8, Color("#d9e6e8"))
-	_label("Pregúntale a tu tío por las claves.", Vector2(20, 64), Vector2(280, 13), 7, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Dos líneas completas (h=24 con fs7 recortaba la 2ª): intro en y38 h24,
+	# hint dorado en y64; el input empieza en y80 sin solape.
+	_label("El Profesor te escucha en silencio.\nPuedes escribir una clave o volver cuando quieras.", Vector2(20, 38), Vector2(280, 24), 6, Color("#d9e6e8"))
+	_label("Pregúntale a tu tío por las claves.", Vector2(20, 65), Vector2(280, 11), 7, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	professor_code_input = LineEdit.new()
 	professor_code_input.position = Vector2(30, 80)
 	professor_code_input.size = Vector2(260, 23)
@@ -1331,11 +1353,11 @@ func _show_professor_code_entry() -> void:
 	professor_code_input.clear_button_enabled = true
 	professor_code_input.add_theme_font_size_override("font_size", 9)
 	ui_parent.add_child(professor_code_input)
-	professor_code_feedback = _label("", Vector2(18, 105), Vector2(284, 15), 7, Color("#ffb6a8"))
+	professor_code_feedback = _label("", Vector2(18, 106), Vector2(284, 20), 6, Color("#ffb6a8"))
 	professor_code_feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_button("Enviar", Vector2(66, 130), Vector2(88, 22), _redeem_professor_code, 8)
 	_button("Volver", Vector2(166, 130), Vector2(88, 22), _return_to_world, 8)
-	_label("Puedes retirarte y regresar más tarde.", Vector2(12, 160), Vector2(296, 12), 6, Color("#b6c5ce")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("Puedes retirarte y regresar más tarde.", Vector2(12, 162), Vector2(296, 12), 6, Color("#b6c5ce")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	professor_code_input.text_submitted.connect(func(_submitted: String) -> void: _redeem_professor_code())
 	professor_code_input.grab_focus()
 
@@ -1961,16 +1983,22 @@ func _show_ending() -> void:
 	var art := TextureRect.new()
 	art.texture = load("res://assets/graphics/branding/poketgameportada.jpg")
 	art.position = Vector2(194, 16)
-	art.size = Vector2(110, 145)
+	art.size = Vector2(110, 122)
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	ui_parent.add_child(art)
-	_label("¡CAMPEÓN!", Vector2(12, 17), Vector2(174, 26), 19, Color("#f2bd51"))
-	_label("Has protegido las piedras legendarias, vencido al Equipo Sombra y completado PoketGame.", Vector2(15, 54), Vector2(164, 58), 9)
-	_label("Pokédex: %d/%d   Misiones: %d/%d" % [seen_creatures.size(), creature_records.size(), completed_mission_ids.size(), TOTAL_MAIN_MISSIONS], Vector2(14, 117), Vector2(175, 15), 7, Color("#d6e5e9"))
-	_button("Seguir explorando", Vector2(16, 144), Vector2(154, 21), _show_world, 7)
-	_button("Título", Vector2(176, 144), Vector2(68, 21), _show_title, 7)
-	_button("Nueva", Vector2(246, 144), Vector2(65, 21), _show_selection, 7)
+	art.size = Vector2(110, 122)
+	# Pixel Core remaster: la ilustración queda en una franja superior que
+	# termina en y=138; la fila de botones va debajo, sin pisarla. Ojo: NO
+	# usar z_index negativo aquí, porque el ColorRect de fondo (opaco) la
+	# taparía por completo. custom_minimum_size evita la expansión natural.
+	art.custom_minimum_size = Vector2.ZERO
+	_label("¡CAMPEÓN!", Vector2(12, 14), Vector2(174, 20), 15, Color("#f2bd51"))
+	_label("Has protegido las piedras legendarias, vencido al Equipo Sombra y completado PoketGame.", Vector2(15, 40), Vector2(164, 50), 8)
+	_label("Pokédex: %d/%d   Misiones: %d/%d" % [seen_creatures.size(), creature_records.size(), completed_mission_ids.size(), TOTAL_MAIN_MISSIONS], Vector2(14, 98), Vector2(175, 14), 7, Color("#d6e5e9"))
+	_button("Seguir explorando", Vector2(16, 150), Vector2(154, 21), _show_world, 7)
+	_button("Título", Vector2(176, 150), Vector2(68, 21), _show_title, 7)
+	_button("Nueva", Vector2(246, 150), Vector2(65, 21), _show_selection, 7)
 	_save_game()
 
 func _show_inventory() -> void:
@@ -1987,7 +2015,7 @@ func _show_inventory() -> void:
 	_button("Comprar", Vector2(116, 112), Vector2(86, 21), _show_shop, 7)
 	_button("Equipo", Vector2(208, 112), Vector2(94, 21), _show_party, 7)
 	_button("Volver", Vector2(104, 148), Vector2(112, 20), _return_to_world, 8)
-	_label("I: mochila   P: Pokédex   Tab: equipo   Esc: pausa", Vector2(10, 168), Vector2(300, 10), 6, Color("#b6c5ce")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label("I: mochila   P: Pokédex   Tab: equipo   Esc: pausa", Vector2(10, 135), Vector2(300, 10), 6, Color("#b6c5ce")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _use_field_potion() -> void:
 	if int(inventory["Pociones"]) <= 0:
@@ -2012,7 +2040,7 @@ func _show_shop() -> void:
 	_label("TIENDA DE PUEBLO", Vector2(0, 12), Vector2(320, 21), 14, Color("#f2bd51")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label("Monedas: %d\nPoción: 18 monedas   ·   cura 18 PS\nPokébola: 12 monedas   ·   captura criaturas" % inventory["Monedas"], Vector2(28, 48), Vector2(264, 44), 8)
 	_button("Comprar Poción", Vector2(22, 105), Vector2(126, 22), _buy_potion, 8)
-	_button("Comprar Pokébola", Vector2(170, 105), Vector2(128, 22), _buy_ball, 8)
+	_button("Comprar Pokébola", Vector2(168, 105), Vector2(130, 22), _buy_ball, 8)
 	_button("Volver a mochila", Vector2(85, 143), Vector2(150, 21), _show_inventory, 8)
 
 func _buy_potion() -> void:

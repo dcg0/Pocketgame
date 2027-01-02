@@ -94,7 +94,7 @@ Las mismas imágenes también están disponibles como assets del juego en:
 
 La página promocional mantiene el botón de descarga directa del APK:
 
-- [Descargar PoketGame-1.2.2.apk](https://github.com/dcg0/Pocketgame/releases/download/v1.2.2/PoketGame-1.2.2.apk)
+- [Descargar PoketGame-1.2.3.apk](https://github.com/dcg0/Pocketgame/releases/download/v1.2.3/PoketGame-1.2.3.apk)
 - [Archivo `PoketGame-1.2.2.zip` en Drive](https://drive.google.com/file/d/1VTZhOpVNTCzGJT-J5zAWqP1eG_EteaL4/view)
 
 > El enlace del APK es firmado y puede caducar. Para una distribución permanente, conviene publicar el APK desde GitHub Releases.

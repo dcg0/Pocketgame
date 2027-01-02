@@ -249,12 +249,14 @@ func _add_label(text: String, pos: Vector2, size: Vector2, font_size: int, color
 	label.text = text
 	label.position = pos
 	label.size = size
-	label.add_theme_font_size_override("font_size", maxi(font_size, 10))
+	label.add_theme_font_size_override("font_size", maxi(font_size, 6))
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_shadow_color", Color("#15202b"))
 	label.add_theme_constant_override("shadow_offset_x", 1)
 	label.add_theme_constant_override("shadow_offset_y", 1)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Sin clip_text: en Godot 4.7, clip_text + autowrap puede hacer que una
+	# etiqueta de una línea no se dibuje (verificado en main.gd/_label).
 	layer.add_child(label)
 	label.size = size
 	return label
@@ -498,6 +500,12 @@ func _on_opponent_defeated() -> void:
 		done.pressed.connect(func(): _emit_result("win"))
 
 func _show_capture_options() -> void:
+	# Pixel Core remaster: al mostrar las opciones de captura se ocultan
+	# ataques, huida y cruceta. Antes solo lo hacía _on_opponent_defeated(),
+	# así que una llamada directa dejaba los botones de ataque visibles
+	# debajo de "Pokébola"/"Dejar ir" (solape en captura 18).
+	for control in combat_controls + direction_controls:
+		control.hide()
 	var title := _add_label("¡Criatura derrotada!", Vector2(82, 118), Vector2(154, 16), 9, Color("#ffe29a"))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var capture := _small_button("Pokébola", Vector2(105, 149), Vector2(91, 31), Color("#526447"))

@@ -33,7 +33,7 @@ func _run() -> void:
 	_check(project_text.contains("config/name=\"PoketGame\""), "El título del proyecto no es PoketGame")
 	_check(project_text.contains("config/icon=\"res://assets/graphics/branding/poketgame_app_icon_512.png\""), "El icono del proyecto no usa el emblema adjunto")
 	_check(export_text.contains("package/name=\"PoketGame\"") and export_text.contains("package/unique_name=\"com.dcg0.poketgame\""), "El paquete Android no conserva la identidad pedida")
-	_check(export_text.contains("version/code=5") and export_text.contains("version/name=\"1.2.2\""), "La versión Android no se incrementó para esta actualización")
+	_check(export_text.contains("version/code=6") and export_text.contains("version/name=\"1.2.3\""), "La versión Android no se incrementó para esta actualización")
 	_check(export_text.contains("poketgame_launcher_192.png") and export_text.contains("poketgame_adaptive_foreground_432.png") and export_text.contains("poketgame_adaptive_background_432.png"), "El preset Android no configura el emblema adaptativo")
 	_check(main_text.contains("res://assets/graphics/branding/portada_principal.png"), "La pantalla de inicio no usa la portada actual")
 	_check(project_text.contains("MusicPlayer") and project_text.contains("ScenesManager"), "Faltan autoloads requeridos")
@@ -109,7 +109,7 @@ func _run() -> void:
 	var sites_block := main_text.substr(sites_start, sites_end - sites_start) if sites_start >= 0 and sites_end > sites_start else ""
 	_check(not sites_block.contains("\"Mew\"") and not sites_block.contains("\"Mewtwo\""), "Mew y Mewtwo no deben desbloquearse desde santuarios")
 
-	_check(main_text.contains("button.size = Vector2(24, 31)"), "El D-pad del mapa no usa el tamaño táctil validado")
+	_check(main_text.contains("button.size = Vector2(24, 24)"), "El D-pad del mapa no usa el tamaño táctil validado")
 	_check(arena_text.contains("Vector2(28, 31)"), "El D-pad de la arena no usa el tamaño táctil validado")
 	_check(arena_text.contains("Vector2(88, 144)") and arena_text.contains("Vector2(162, 144)") and arena_text.contains("Vector2(236, 144)"), "Los tres ataques no están en la franja inferior")
 	_check(arena_text.contains("const FIELD_BOTTOM := 116.0") and arena_text.contains("field_size := Vector2(VIEW_SIZE.x, FIELD_BOTTOM)"), "El campo no está ampliado hasta la nueva franja inferior")
@@ -117,7 +117,7 @@ func _run() -> void:
 	_check(arena_text.contains("player_bar = _add_bar(Vector2(8, 5)") and arena_text.contains("opponent_bar = _add_bar(Vector2(200, 5)"), "Las dos barras de vida no están en la franja superior")
 	_check(not arena_text.contains("player_name_label") and not arena_text.contains("message_label") and not arena_text.contains("player_hp_text"), "El HUD todavía muestra texto que tapa la arena")
 	_check(arena_text.contains("_small_button(\"Huir\", Vector2(270, 117)"), "El botón Huir no está fuera del campo de batalla")
-	_check(main_text.contains("maxi(font_size, 10)"), "El texto general del juego no tiene un tamaño mínimo legible")
+	_check(main_text.contains("maxi(font_size, 6)"), "El texto general del juego no tiene un tamaño mínimo legible")
 	_check(main_text.contains("enemy_profile[\"trainer_name\"] = current_rival"), "El nombre del entrenador no se transmite a la batalla")
 	_check(arena_text.contains("func _update_opponent_movement(delta: float)") and arena_text.contains("move_toward(opponent_target_position"), "La IA no recorre la arena")
 	_check(arena_text.contains("sprite.flip_h = not opponent_side"), "La orientación inicial está invertida")
@@ -155,7 +155,7 @@ func _run() -> void:
 		for child in ui.get_children():
 			if child is TextureRect:
 				portrait_count += 1
-				_check((child as TextureRect).size.is_equal_approx(Vector2(88, 63)), "Un retrato no respeta su marco")
+				_check((child as TextureRect).size.is_equal_approx(Vector2(88, 58)), "Un retrato no respeta su marco")
 		_check(portrait_count == 3, "La selección debe mostrar exactamente tres retratos")
 		for character in ["Adrián", "Ailen", "Ángel"]:
 			game.call("_choose_character", character)
